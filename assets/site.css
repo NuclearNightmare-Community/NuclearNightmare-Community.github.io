@@ -44,7 +44,9 @@ main, .site-header, .site-footer { max-width: 56rem; margin: 0 auto; padding: 0 
 .description { margin: 0.25rem 0; }
 .categories { list-style: none; padding: 0; margin: 0.25rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .category { border: 1px solid var(--line); border-radius: 999px; padding: 0 0.6rem; font-size: 0.85rem; }
-.scope { display: flex; align-items: center; gap: 0.4rem; }
+.scope { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.scope > *, .mod > * { min-width: 0; }
+.mod { overflow-wrap: anywhere; }
 .scope-icon { width: 20px; height: 20px; }
 .scope-meaning, .version, .mod-id, .updated, .note { color: var(--muted); }
 .links a, .links span { margin-right: 1rem; }
