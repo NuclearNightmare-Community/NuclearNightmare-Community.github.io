@@ -83,9 +83,11 @@ test('detail page: id, version history table, release notes, catalog date and th
   assert.equal(textsOf(view, 'mod-name')[0], 'Map Markers');
   assert.equal(textsOf(view, 'mod-id')[0], 'nuclearnightmare-community.markers');
   assert.equal(textsOf(view, 'updated')[0], 'Catalog updated 2026-10-01, 3 days ago');
+  const table = [...view.walk()].find((e) => e.tagName === 'table');
+  assert.equal(table.parentNode.getAttribute('class'), 'versions-scroll', 'the table scrolls inside a div, keeping its table semantics');
   const rows = [...view.walk()].filter((e) => e.tagName === 'tr').map((tr) => tr.children.map((c) => c.textContent));
   assert.deepEqual(rows, [
-    ['Version', 'Date', 'Game build', 'Scope', 'Download', 'Release notes'],
+    ['Version', 'Date', 'Game', 'Scope', 'Download', 'Release notes'],
     ['0.2.0', '2026-11-01', 'V8.1.2 (build 26193463)', 'Host and players', 'Download', 'Release notes'],
     ['0.1.0', '2026-10-01', 'V8.1.2 (build 26193463)', 'Just you', 'No download available', 'Release notes'],
   ]);

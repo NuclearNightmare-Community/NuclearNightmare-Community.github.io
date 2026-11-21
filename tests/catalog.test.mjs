@@ -352,3 +352,35 @@ test('catalogAge shows the date and how old it is', () => {
   assert.equal(parseIndex('{"schema":1,"issued":"2026-13-45T00:00:00Z","packages":[]}').issued, null);
   assert.equal(parseIndex('{"schema":1,"issued":"<b>","packages":[]}').issued, null);
 });
+
+test('an id with a lone surrogate is a bad entry; the other mods still list', () => {
+  const base = schema2().packages[0];
+  for (const bad of ['a.\uD800', 'a.\uDC00b', '\uDBFF']) {
+    const r = parseIndex(withPackages([{ ...base, id: bad }, base]));
+    assert.deepEqual(r.mods.map((m) => m.key), ['nuclearnightmare-community.markers'], JSON.stringify(bad));
+    assert.equal(r.skipped, 1);
+  }
+  const ok = parseIndex(withPackages([{ ...base, id: 'a.\u{1F600}' }]));
+  assert.equal(ok.mods.length, 1, 'a proper pair is fine');
+});
+
+test('ids are capped in UTF-16 units on both sides, so a listed astral id always finds its page', () => {
+  const base = schema2().packages[0];
+  const fits = 'a.' + '\u{1F600}'.repeat(63); // 128 units, 65 code points
+  const over = 'b.' + '\u{1F600}'.repeat(64); // 130 units
+  const r = parseIndex(withPackages([{ ...base, id: fits }, { ...base, id: over }]));
+  assert.deepEqual(r.mods.map((m) => m.key), [fits]);
+  assert.equal(r.skipped, 1);
+  assert.equal(findMod(r.mods, fits), r.mods[0]);
+  assert.equal(findMod(r.mods, decodeURIComponent(encodeURIComponent(fits))), r.mods[0]);
+});
+
+test('cleanText: a pre-sliced string keeps its ellipsis and never ends in half a surrogate pair', () => {
+  // max 64 pre-slices at 64 * 8 + 64 = 576 units.
+  assert.equal(cleanText('x' + '\u0000'.repeat(10000), 64), 'x…');
+  const s = 'b' + '\u0000'.repeat(574) + '\u{1F600}' + 'z'.repeat(100); // the pair straddles unit 576
+  const out = cleanText(s, 64);
+  assert.equal(out, 'b…');
+  assert.ok(!/[\uD800-\uDFFF]/.test(out));
+  assert.equal(Array.from(cleanText('\u{1F600}'.repeat(100000), 64)).length, 64);
+});
