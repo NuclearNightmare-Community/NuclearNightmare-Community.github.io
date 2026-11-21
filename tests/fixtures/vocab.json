@@ -1,0 +1,67 @@
+{
+  "generatedBy": "tools/site/sync-fixtures.ps1 from the workspace (modid.ps1 $ModScopes, categories.md); do not edit",
+  "scopes": [
+    "client",
+    "host",
+    "host-plus",
+    "both"
+  ],
+  "categories": [
+    {
+      "id": "gameplay",
+      "label": "Gameplay"
+    },
+    {
+      "id": "content",
+      "label": "Content"
+    },
+    {
+      "id": "visuals",
+      "label": "Visuals"
+    },
+    {
+      "id": "audio",
+      "label": "Audio"
+    },
+    {
+      "id": "ui",
+      "label": "User Interface"
+    },
+    {
+      "id": "qol",
+      "label": "Quality of Life"
+    },
+    {
+      "id": "tools",
+      "label": "Utilities & Tools"
+    },
+    {
+      "id": "library",
+      "label": "Libraries & Frameworks"
+    },
+    {
+      "id": "performance",
+      "label": "Performance & Optimization"
+    },
+    {
+      "id": "multiplayer",
+      "label": "Multiplayer & Networking"
+    },
+    {
+      "id": "localization",
+      "label": "Localization"
+    },
+    {
+      "id": "overhaul",
+      "label": "Overhauls"
+    },
+    {
+      "id": "bug-fixes",
+      "label": "Bug Fixes"
+    },
+    {
+      "id": "maps",
+      "label": "Maps"
+    }
+  ]
+}

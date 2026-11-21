@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Mods · Nuclear Nightmare community mods</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="module" src="../assets/mods.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="site-name" href="../">Nuclear Nightmare community mods</a>
+  <nav aria-label="Site"><a href="./">Mods</a> <a href="../install/">Install guide</a></nav>
+</header>
+<main>
+  <section id="list-view">
+    <h1>Mods</h1>
+    <p>Every mod in the community catalog, read live from it. Install them with the <a href="../install/">base pack and installer</a>.</p>
+    <div class="filters" role="search">
+      <label for="search">Search</label>
+      <input id="search" type="search" maxlength="100" autocomplete="off" spellcheck="false">
+      <label for="category">Category</label>
+      <select id="category">
+        <option value="">All categories</option>
+        <option value="gameplay">Gameplay</option>
+        <option value="content">Content</option>
+        <option value="visuals">Visuals</option>
+        <option value="audio">Audio</option>
+        <option value="ui">User Interface</option>
+        <option value="qol">Quality of Life</option>
+        <option value="tools">Utilities &amp; Tools</option>
+        <option value="library">Libraries &amp; Frameworks</option>
+        <option value="performance">Performance &amp; Optimization</option>
+        <option value="multiplayer">Multiplayer &amp; Networking</option>
+        <option value="localization">Localization</option>
+        <option value="overhaul">Overhauls</option>
+        <option value="bug-fixes">Bug Fixes</option>
+        <option value="maps">Maps</option>
+      </select>
+    </div>
+    <div id="status" class="status" aria-live="polite"></div>
+    <div id="mod-list"></div>
+    <div id="notes" class="notes"></div>
+  </section>
+  <section id="detail-view" hidden>
+    <div id="detail" aria-live="polite"></div>
+  </section>
+  <noscript><p>The mod list needs JavaScript to read the catalog.</p></noscript>
+</main>
+<footer class="site-footer">
+  <p>A community-made project. Not affiliated with or endorsed by the developers of Nuclear Nightmare.</p>
+</footer>
+</body>
+</html>

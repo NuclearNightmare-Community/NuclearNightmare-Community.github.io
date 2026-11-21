@@ -1,0 +1,54 @@
+/* Minimal readable layout; the final look comes later (community site story 3). System fonts only. */
+:root {
+  --fg: #1d1f21;
+  --muted: #5b6066;
+  --bg: #ffffff;
+  --panel: #f4f5f6;
+  --line: #d5d8dc;
+  --link: #0b5cad;
+  --notice: #fff5d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fg: #e6e7e8;
+    --muted: #a3a8ad;
+    --bg: #141618;
+    --panel: #1e2124;
+    --line: #34383d;
+    --link: #7fb6ff;
+    --notice: #3a3216;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+a { color: var(--link); }
+main, .site-header, .site-footer { max-width: 56rem; margin: 0 auto; padding: 0 16px; }
+.site-header { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: baseline; justify-content: space-between; padding-top: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.site-name { font-weight: 700; text-decoration: none; color: var(--fg); }
+.site-header nav a { margin-left: 1rem; }
+.site-footer { margin-top: 3rem; padding-top: 1rem; padding-bottom: 2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+.notice { background: var(--notice); padding: 0.75rem 1rem; border-radius: 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 1rem 0; }
+.filters input, .filters select { font: inherit; padding: 0.3rem 0.5rem; max-width: 100%; }
+.status { color: var(--muted); min-height: 1.5em; }
+.message { color: var(--fg); font-weight: 600; }
+.mod-list { list-style: none; padding: 0; margin: 0; }
+.mod { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.75rem 1rem; margin: 0 0 1rem; overflow-wrap: anywhere; }
+.mod h2 { font-size: 1.2rem; margin: 0 0 0.25rem; }
+.mod p { margin: 0.25rem 0; }
+.description { margin: 0.25rem 0; }
+.categories { list-style: none; padding: 0; margin: 0.25rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.category { border: 1px solid var(--line); border-radius: 999px; padding: 0 0.6rem; font-size: 0.85rem; }
+.scope { display: flex; align-items: center; gap: 0.4rem; }
+.scope-icon { width: 20px; height: 20px; }
+.scope-meaning, .version, .mod-id, .updated, .note { color: var(--muted); }
+.links a, .links span { margin-right: 1rem; }
+.no-download { color: var(--muted); }
+.mod-detail { overflow-wrap: anywhere; }
+.versions { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.versions th, .versions td { text-align: left; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
