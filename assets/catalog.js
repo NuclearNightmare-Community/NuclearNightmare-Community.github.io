@@ -46,6 +46,8 @@ const FILE = /^[A-Za-z0-9._-]{1,128}$/;
 const DOWNLOAD = /^https:\/\/github\.com\/([^/?#@:%\\]+)\/([^/?#@:%\\]+)\/releases\/download\/v([^/?#@:%\\]+)\/([^/?#@:%\\]+)$/;
 // C0 and C1 controls, DEL, and the bidi controls (U+200E/F, U+202A-202E, U+2066-2069).
 const STRIP = /[\u0000-\u001F\u007F-\u009F‎‏‪-‮⁦-⁩]/g;
+// A lone (unpaired) surrogate: the string isn't well-formed UTF-16.
+const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})T/;
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -58,11 +60,18 @@ export const isSemver = (v) => typeof v === 'string' && v.length <= 256 && SEMVE
 export function cleanText(value, max) {
   if (typeof value !== 'string') return '';
   // Only the first max+1 code points survive, so a huge string is cut first (each code point is <= 2 units;
-  // stripped characters are single units, so keep a generous margin for them).
-  let s = value.length > max * 8 + 64 ? value.slice(0, max * 8 + 64) : value;
+  // stripped characters are single units, so keep a generous margin for them). The cut never leaves half a
+  // surrogate pair, and a cut string always ends in '…'.
+  const limit = max * 8 + 64;
+  const cut = value.length > limit;
+  let s = value;
+  if (cut) {
+    const end = /[\uD800-\uDBFF]/.test(value[limit - 1]) ? limit - 1 : limit;
+    s = value.slice(0, end);
+  }
   s = s.replace(STRIP, '').trim();
   const points = Array.from(s);
-  if (points.length <= max) return s;
+  if (points.length <= max && !cut) return s;
   return points.slice(0, Math.max(0, max - 1)).join('').trimEnd() + '…';
 }
 
@@ -160,7 +169,8 @@ function viewMod(pkg) {
   const id = own(pkg, 'id');
   const name = own(pkg, 'name');
   const versions = own(pkg, 'versions');
-  if (typeof id !== 'string' || id.length < 1 || Array.from(id).length > CAPS.id) return null;
+  // Measured in UTF-16 units, like findMod's cut of ?id=; a lone surrogate can't be put in a link.
+  if (typeof id !== 'string' || id.length < 1 || id.length > CAPS.id || LONE_SURROGATE.test(id)) return null;
   if (typeof name !== 'string' || cleanText(name, CAPS.name) === '') return null;
   if (!Array.isArray(versions) || versions.length < 1) return null;
   if (!isObject(versions[0]) || typeof own(versions[0], 'version') !== 'string') return null;

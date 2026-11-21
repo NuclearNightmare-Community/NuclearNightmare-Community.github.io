@@ -112,7 +112,7 @@ export function renderDetail(doc, view, mod, updated) {
   const table = el(doc, 'table', 'versions');
   const thead = doc.createElement('thead');
   const hr = doc.createElement('tr');
-  for (const h of ['Version', 'Date', 'Game build', 'Scope', 'Download', 'Release notes']) hr.appendChild(el(doc, 'th', null, h));
+  for (const h of ['Version', 'Date', 'Game', 'Scope', 'Download', 'Release notes']) hr.appendChild(el(doc, 'th', null, h));
   thead.appendChild(hr);
   table.appendChild(thead);
   const tbody = doc.createElement('tbody');
@@ -132,7 +132,9 @@ export function renderDetail(doc, view, mod, updated) {
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
-  article.appendChild(table);
+  const scroller = el(doc, 'div', 'versions-scroll');
+  scroller.appendChild(table);
+  article.appendChild(scroller);
   if (mod.versionsOmitted > 0) {
     article.appendChild(el(doc, 'p', 'note', `${mod.versionsOmitted} older ${mod.versionsOmitted === 1 ? 'version is' : 'versions are'} not shown.`));
   }

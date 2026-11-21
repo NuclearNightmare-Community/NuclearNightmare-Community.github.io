@@ -50,5 +50,6 @@ main, .site-header, .site-footer { max-width: 56rem; margin: 0 auto; padding: 0 
 .links a, .links span { margin-right: 1rem; }
 .no-download { color: var(--muted); }
 .mod-detail { overflow-wrap: anywhere; }
-.versions { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; }
+.versions-scroll { overflow-x: auto; }
+.versions { border-collapse: collapse; width: 100%; }
 .versions th, .versions td { text-align: left; padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--line); white-space: nowrap; }

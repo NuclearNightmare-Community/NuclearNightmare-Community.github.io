@@ -19,7 +19,7 @@ Content-Security-Policy).
 
 ## Preview locally
 
-Needs Node.js 20 or later.
+Needs Node.js 22 or later (`npm test` relies on Node expanding `tests/*.test.mjs` itself on Windows).
 
 ```sh
 node tools/serve.mjs --catalog tests/fixtures/dist/ok-schema2

@@ -200,3 +200,12 @@ test('a page missing its elements does nothing and does not throw', async () => 
   const state = await start({ doc: new FakeDocument(), fetch: fakeFetch('{}'), location: { search: '' } });
   assert.equal(state.kind, 'missing-elements');
 });
+
+test('a package whose id has a lone surrogate is skipped; the rest of the list renders', async () => {
+  const base = schema2().packages[0];
+  const body = JSON.stringify({ ...schema2(), packages: [{ ...base, id: 'a.\uD800', name: 'Bad' }, base] });
+  const { state, $ } = await run(fakeFetch(body));
+  assert.equal(state.kind, 'list');
+  assert.deepEqual(textsOf($('mod-list'), 'mod-name'), ['Map Markers']);
+  assert.deepEqual(textsOf($('notes'), 'note'), ["1 catalog entry couldn't be read and was skipped."]);
+});
