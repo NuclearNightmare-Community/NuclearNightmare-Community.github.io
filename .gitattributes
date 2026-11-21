@@ -1,0 +1,3 @@
+# LF everywhere, so the synced fixtures and the published files are byte-stable across machines.
+* text=auto eol=lf
+*.png binary

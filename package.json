@@ -1,0 +1,11 @@
+{
+  "name": "nuclearnightmare-community-site",
+  "private": true,
+  "type": "module",
+  "description": "The Nuclear Nightmare community mods site: static files, no build step, no dependencies.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "serve": "node tools/serve.mjs"
+  }
+}
