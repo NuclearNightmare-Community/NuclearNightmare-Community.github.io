@@ -1,0 +1,281 @@
+// Layout and keyboard check in headless Edge (dev only, not published). Starts the preview server (serve.mjs) with a
+// catalog, then drives Edge over the DevTools protocol:
+// - layout: each page (home, list, detail, unknown id, install) in both themes, in an iframe 390 px wide (headless
+//   Edge won't lay a window out narrower than about 492 px) and 1280 px wide. It reports the frame document's
+//   scrollWidth against its clientWidth and saves a full-height screenshot of each into <out>.
+// - keyboard: on each page, in both themes, Tab through every control: the skip link comes first and every focused
+//   control shows a solid outline of at least 2 px.
+// - motion: the boot types on the first home load of a session only, and a tab click plays the degauss on the next
+//   page, both only without prefers-reduced-motion: reduce.
+// - console: any script error, CSP violation or other console error on any page.
+// Exits 1 on any overflow, keyboard, motion or console problem; 2 on a setup problem.
+//   node tools/layout-check.mjs <out> [--catalog <dir>] [--edge <msedge.exe>]
+import { spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { SITE_ROOT, createSiteServer } from './serve.mjs';
+
+const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const WIDTHS = [390, 1280];
+const THEMES = ['green', 'amber'];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function parseArgs(argv) {
+  const out = { out: null, catalog: join(SITE_ROOT, 'tests', 'fixtures', 'dist', 'ok-schema2'), edge: process.env.NN_EDGE || EDGE };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--catalog') out.catalog = argv[++i];
+    else if (argv[i] === '--edge') out.edge = argv[++i];
+    else if (!out.out && !argv[i].startsWith('--')) out.out = argv[i];
+    else throw new Error(`unknown argument: ${argv[i]}`);
+  }
+  if (!out.out) throw new Error('usage: node tools/layout-check.mjs <out> [--catalog <dir>] [--edge <msedge.exe>]');
+  return out;
+}
+
+// The harness page: one iframe whose width the check sets. Served beside the site, same origin, never published.
+const HARNESS = '<!doctype html><html><head><meta charset="utf-8"><title>layout harness</title><link rel="icon" href="data:,"></head>'
+  + '<body style="margin:0;background:#777"><iframe id="f" title="page" style="display:block;border:0;width:390px;height:900px"></iframe></body></html>';
+
+function startServer(catalog) {
+  const site = createSiteServer({ catalog });
+  const handle = site.listeners('request')[0];
+  const server = createServer((req, res) => {
+    if (req.url === '/__layout/harness.html') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(HARNESS);
+      return;
+    }
+    handle(req, res);
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+async function startEdge(exe, profile) {
+  if (!existsSync(exe)) throw new Error(`Edge not found: ${exe} (use --edge)`);
+  const proc = spawn(exe, [
+    '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
+    '--disable-extensions', '--disable-sync', '--hide-scrollbars', '--window-size=1400,1000', 'about:blank',
+  ], { stdio: 'ignore' });
+  const portFile = join(profile, 'DevToolsActivePort');
+  for (let i = 0; i < 100; i++) {
+    if (existsSync(portFile)) {
+      const [port, path] = readFileSync(portFile, 'utf8').split(/\r?\n/);
+      if (port && path) return { proc, url: `ws://127.0.0.1:${port}${path}` };
+    }
+    await sleep(100);
+  }
+  proc.kill();
+  throw new Error('Edge did not open its DevTools port');
+}
+
+// A minimal DevTools protocol client over Node's built-in WebSocket (flat sessions).
+function cdp(url) {
+  const ws = new WebSocket(url);
+  let id = 0;
+  const pending = new Map();
+  const handlers = [];
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) {
+      const { ok, fail } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) fail(new Error(`${msg.error.message}`));
+      else ok(msg.result);
+    } else if (msg.method) {
+      for (const h of handlers) h(msg);
+    }
+  });
+  const ready = new Promise((ok, fail) => {
+    ws.addEventListener('open', ok, { once: true });
+    ws.addEventListener('error', () => fail(new Error('DevTools connection failed')), { once: true });
+  });
+  return {
+    ready,
+    on: (h) => handlers.push(h),
+    send(method, params = {}, sessionId) {
+      const msg = { id: ++id, method, params };
+      if (sessionId) msg.sessionId = sessionId;
+      ws.send(JSON.stringify(msg));
+      return new Promise((ok, fail) => pending.set(msg.id, { ok, fail }));
+    },
+    close: () => ws.close(),
+  };
+}
+
+async function main() {
+  let args;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(e.message);
+    return 2;
+  }
+  const out = resolve(args.out);
+  mkdirSync(out, { recursive: true });
+  const fixture = JSON.parse(readFileSync(join(args.catalog, 'index.json'), 'utf8'));
+  const modId = fixture.packages.find((p) => p.kind === 'mod')?.id;
+  const PAGES = [
+    ['home', '/'],
+    ['list', '/mods/'],
+    ...(modId ? [['detail', `/mods/?id=${encodeURIComponent(modId)}`]] : []),
+    ['unknown-id', '/mods/?id=no.such-mod'],
+    ['install', '/install/'],
+  ];
+
+  const server = await startServer(args.catalog);
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const profile = mkdtempSync(join(tmpdir(), 'nn-layout-'));
+  let edge;
+  let client;
+  const problems = [];
+  try {
+    edge = await startEdge(args.edge, profile);
+    client = cdp(edge.url);
+    await client.ready;
+    const { targetId } = await client.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await client.send('Target.attachToTarget', { targetId, flatten: true });
+    const send = (m, p) => client.send(m, p, sessionId);
+    let where = 'start';
+    client.on((msg) => {
+      if (msg.sessionId !== sessionId) return;
+      if (msg.method === 'Runtime.exceptionThrown') {
+        const d = msg.params.exceptionDetails;
+        problems.push(`console: ${where}: script error: ${d.exception?.description ?? d.text}`);
+      } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+        problems.push(`console: ${where}: ${msg.params.entry.source}: ${msg.params.entry.text} ${msg.params.entry.url ?? ''}`);
+      } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+        problems.push(`console: ${where}: console.error: ${msg.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+      }
+    });
+    await send('Runtime.enable');
+    await send('Log.enable');
+    await send('Page.enable');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
+    const evaluate = async (expression) => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(`evaluate failed: ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+      return r.result.value;
+    };
+    const navigate = async (url) => {
+      const loaded = new Promise((ok) => client.on((m) => { if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') ok(); }));
+      await send('Page.navigate', { url });
+      await loaded;
+    };
+    // Waits until the mods page has replaced its loading message (or 5 s pass).
+    const settle = (doc) => `(async () => { for (let i = 0; i < 50; i++) { const s = ${doc}.getElementById('status'), d = ${doc}.getElementById('detail');
+      const t = (s ? s.textContent : '') + (d ? d.textContent : ''); if (!/Loading/.test(t)) break; await new Promise(r => setTimeout(r, 100)); }
+      await new Promise(r => setTimeout(r, 150)); })()`;
+
+    // ---- Layout: screenshots in a frame, reduced motion so they are stable.
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await navigate(`${origin}/__layout/harness.html`);
+    for (const theme of THEMES) {
+      for (const width of WIDTHS) {
+        for (const [name, path] of PAGES) {
+          where = `${theme} ${width}px ${name}`;
+          await evaluate(`localStorage.setItem('nn-site-theme', ${JSON.stringify(theme)}); sessionStorage.setItem('nn-site-booted', '1'); true`);
+          await evaluate(`(async () => { const f = document.getElementById('f'); f.style.width = '${width}px'; f.style.height = '900px';
+            await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); f.src = ${JSON.stringify(path)}; }); return true; })()`);
+          await evaluate(settle(`document.getElementById('f').contentDocument`));
+          const m = await evaluate(`(() => { const f = document.getElementById('f'); const d = f.contentDocument; const e = d.documentElement;
+            const res = { sw: e.scrollWidth, cw: e.clientWidth, bw: d.body.scrollWidth, theme: e.getAttribute('data-theme'), h: e.scrollHeight };
+            f.style.height = res.h + 'px'; return res; })()`);
+          await sleep(100);
+          const wide = Math.max(m.sw, m.bw);
+          const ok = wide <= m.cw;
+          if (!ok) problems.push(`overflow: ${where}: scrollWidth ${wide} > clientWidth ${m.cw}`);
+          if (m.theme !== theme) problems.push(`theme: ${where}: data-theme is ${m.theme}`);
+          const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: m.h, scale: 1 } });
+          const file = join(out, `${theme}-${width}-${name}.png`);
+          writeFileSync(file, Buffer.from(shot.data, 'base64'));
+          console.log(`${ok ? 'ok  ' : 'FAIL'} ${where.padEnd(28)} scrollWidth ${wide} clientWidth ${m.cw}  ${file}`);
+        }
+      }
+    }
+
+    // ---- Keyboard: top-level pages, motion allowed, Tab through every control.
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    const tab = async () => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    };
+    const focused = `(() => { const e = document.activeElement; if (!e || e === document.body) return null; const s = getComputedStyle(e);
+      return { tag: e.tagName.toLowerCase(), cls: e.getAttribute('class') || '', text: (e.tagName === 'SELECT' || e.tagName === 'INPUT' ? e.id : (e.textContent || '').trim()).slice(0, 40),
+        visible: e.matches(':focus-visible'), style: s.outlineStyle, width: parseFloat(s.outlineWidth) }; })()`;
+    for (const theme of THEMES) {
+      await navigate(`${origin}/__layout/harness.html`);
+      await evaluate(`localStorage.setItem('nn-site-theme', ${JSON.stringify(theme)}); true`);
+      for (const [name, path] of PAGES) {
+        where = `keyboard ${theme} ${name}`;
+        await navigate(origin + path);
+        await evaluate(settle('document'));
+        const seen = [];
+        for (let i = 0; i < 60; i++) {
+          await tab();
+          const f = await evaluate(focused);
+          if (!f) break;
+          const key = `${f.tag}.${f.cls}:${f.text}`;
+          if (seen.length && key === seen[0]) break;
+          seen.push(key);
+          if (i === 0 && f.cls !== 'skip') problems.push(`keyboard: ${where}: first focus is ${key}, not the skip link`);
+          if (!f.visible || f.style !== 'solid' || !(f.width >= 2)) problems.push(`keyboard: ${where}: ${key} has outline ${f.style} ${f.width}px (focus-visible ${f.visible})`);
+        }
+        console.log(`keyboard ${theme.padEnd(5)} ${name.padEnd(10)} ${seen.length} stops: ${seen.map((s) => s.split(':').pop() || s).join(' | ')}`);
+      }
+    }
+
+    // ---- Motion: the boot types on the first home load only and the degauss follows a tab click, both only when
+    // motion is allowed.
+    for (const motion of ['no-preference', 'reduce']) {
+      where = `motion ${motion}`;
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
+      await navigate(`${origin}/`);
+      await evaluate('sessionStorage.clear(); true');
+      await navigate(`${origin}/`);
+      const typing = await evaluate(`document.getElementById('boot-rest').textContent.length > 0`);
+      await sleep(3500);
+      const done = await evaluate(`document.getElementById('boot-rest').textContent === '' && document.getElementById('boot-text').textContent.split('\\n').length === 4`);
+      await navigate(`${origin}/`);
+      const again = await evaluate(`document.getElementById('boot-rest').textContent.length > 0`);
+      const clicked = new Promise((ok) => client.on((m) => { if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') ok(); }));
+      await evaluate(`document.querySelector('#tabs a[href="install/"]').click(); true`);
+      await clicked;
+      const fx = await evaluate(`document.documentElement.getAttribute('data-fx')`);
+      await sleep(600);
+      const fxAfter = await evaluate(`document.documentElement.getAttribute('data-fx')`);
+      const want = motion === 'no-preference' ? { typing: true, fx: 'degauss' } : { typing: false, fx: null };
+      const ok = typing === want.typing && done && again === false && fx === want.fx && fxAfter === null;
+      if (!ok) problems.push(`motion: ${where}: typing ${typing}, complete ${done}, typed again ${again}, degauss ${fx} then ${fxAfter}`);
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${where.padEnd(22)} boot typed ${typing}, then complete ${done}, second home load typed ${again}; degauss ${fx} then ${fxAfter}`);
+    }
+  } catch (e) {
+    console.error(`setup: ${e.message}`);
+    return 2;
+  } finally {
+    // Browser.close ends every Edge process (killing the parent alone leaves its children holding connections).
+    if (client) {
+      await Promise.race([client.send('Browser.close').catch(() => {}), sleep(3000)]);
+      try { client.close(); } catch { /* closed */ }
+    }
+    if (edge) {
+      await Promise.race([new Promise((ok) => edge.proc.once('exit', ok)), sleep(3000)]);
+      if (edge.proc.exitCode === null) edge.proc.kill();
+    }
+    server.closeAllConnections();
+    server.close();
+    await sleep(500);
+    try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* Edge may still hold it */ }
+  }
+
+  if (problems.length) {
+    console.log(`\n${problems.length} problem(s):`);
+    for (const p of problems) console.log(`  ${p}`);
+    return 1;
+  }
+  console.log('\nlayout-check: no overflow, keyboard ok, motion ok, no console errors');
+  return 0;
+}
+
+process.exit(await main());

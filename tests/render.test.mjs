@@ -22,8 +22,13 @@ test('schema 2 row: name link, description, categories, scope, version, game, do
   assert.equal(textsOf(view, 'description')[0], 'Places markers on the map that every player can see.');
   assert.deepEqual(textsOf(view, 'category'), ['Quality of Life', 'User Interface']);
   assert.equal(textsOf(view, 'scope-words')[0], 'Just you');
-  const img = [...view.walk()].find((e) => e.tagName === 'img');
-  assert.equal(img.getAttribute('src'), '../assets/scope/client.svg');
+  const icons = [...view.walk()].filter((e) => (e.getAttribute('class') ?? '').startsWith('scope-icon'));
+  assert.equal(icons.length, 1);
+  assert.equal(icons[0].tagName, 'span');
+  assert.equal(icons[0].getAttribute('class'), 'scope-icon scope-client');
+  assert.equal(icons[0].getAttribute('aria-hidden'), 'true');
+  assert.equal(icons[0].childNodes.length, 0, 'the icon is drawn by CSS and has no text');
+  assert.ok(![...view.walk()].some((e) => e.tagName === 'img' || e.hasAttribute('src')));
   assert.equal(textsOf(view, 'version')[0], 'Version 0.1.0 · For V8.1.2 (build 26193463)');
   assert.deepEqual(linksOf(view), [
     { text: 'Map Markers', href: '?id=nuclearnightmare-community.markers' },
@@ -53,7 +58,11 @@ test('hostile text is rendered as text only: no element or attribute comes from 
   renderList(doc, view, r.mods);
   assertSafeTree(view);
   const tags = new Set([...view.walk()].map((e) => e.tagName));
-  assert.deepEqual([...tags].sort(), ['a', 'div', 'h2', 'img', 'li', 'p', 'span', 'ul']);
+  assert.deepEqual([...tags].sort(), ['a', 'div', 'h2', 'li', 'p', 'span', 'ul']);
+  const iconClasses = [...view.walk()].map((e) => e.getAttribute('class') ?? '').filter((c) => c.startsWith('scope-icon'));
+  assert.equal(iconClasses.length, r.mods.length);
+  assert.ok(iconClasses.every((c) => c === 'scope-icon scope-unknown' || c === 'scope-icon scope-client'), 'hostile scopes fall back to the unknown icon');
+  assert.ok(iconClasses.slice(0, hostile.length).every((c) => c === 'scope-icon scope-unknown'));
   assert.deepEqual(textsOf(view, 'mod-name').slice(0, 3), hostile.slice(0, 3));
   assert.ok(serialize(view).includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
   assert.ok(!serialize(view).includes('<script'));

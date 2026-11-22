@@ -1,8 +1,9 @@
 // DOM building for the mods page. Text from the index goes only through textContent; attributes are only
-// href/src/alt/class/aria-*, with values from catalog.js builders or the constants here.
+// href/class/aria-*, with values from catalog.js builders or the constants here.
 import { SCOPES } from './catalog.js';
 
-const ICON_BASE = '../assets/scope/';
+// The scope icon's class names, one per fixed SCOPES key. site.css draws each as a CSS mask in currentColor.
+const SCOPE_KEYS_ALL = Object.freeze(Object.keys(SCOPES));
 
 export const MESSAGES = Object.freeze({
   loading: 'Loading the mod list…',
@@ -33,13 +34,13 @@ function detailHref(mod) {
 }
 
 function scopeLine(doc, key) {
-  const scope = SCOPES[key] ?? SCOPES.unknown;
+  // The class comes from the fixed key list, never from the index text itself.
+  const fixed = SCOPE_KEYS_ALL.find((k) => k === key) ?? 'unknown';
+  const scope = SCOPES[fixed];
   const p = el(doc, 'p', 'scope');
-  const img = doc.createElement('img');
-  img.setAttribute('src', ICON_BASE + scope.icon);
-  img.setAttribute('alt', '');
-  img.setAttribute('class', 'scope-icon');
-  p.appendChild(img);
+  const icon = el(doc, 'span', `scope-icon scope-${fixed}`);
+  icon.setAttribute('aria-hidden', 'true');
+  p.appendChild(icon);
   p.appendChild(el(doc, 'span', 'scope-words', scope.words));
   p.appendChild(el(doc, 'span', 'scope-meaning', ` (${scope.meaning})`));
   return p;

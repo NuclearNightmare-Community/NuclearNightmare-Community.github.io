@@ -10,9 +10,27 @@ the game's developers.
   new catalog changes the list with no site deploy. It treats the catalog as untrusted input: text is shown as text
   only, sizes and counts are bounded, and only release assets of `NuclearNightmare-Community` repos are linked as
   downloads. The page doesn't check signatures; the mod manager and installer do.
-- `install/`: the install guide (a placeholder for now).
-- `assets/`: plain CSS and ES-module JavaScript. `catalog.js` holds every trust decision (no DOM), `render.js` builds
-  the DOM with `createElement` and `textContent` only, and `mods.js` fetches and wires the page.
+- `install/`: the install guide, as a terminal walkthrough whose steps are still pending.
+- `assets/`: plain CSS and JavaScript. `catalog.js` holds every trust decision (no DOM), `render.js` builds
+  the DOM with `createElement` and `textContent` only, and `mods.js` fetches and wires the page (these three are ES
+  modules). `site.css` is the whole look, `terminal.js` its small page script, `favicon.svg` our mark, and `scope/`
+  the scope icons (Set A from the mod manager, as one-colour SVG masks).
+
+## The look: the field terminal
+
+Each page sits on the screen of a drawn CRT monitor: a tab bar with a prompt path, mods as folders, a mod's page as a
+file view. System fonts only (`--font-display`, `--font-body`); every colour is a token in `site.css`, and
+`tests/theme.test.mjs` checks each text colour at 4.5:1 (WCAG AA) and borders and the focus ring at 3:1, in both themes.
+
+- **Themes.** Green phosphor is the default. The DAY MODE button on the monitor switches to the amber day screen and
+  stores the choice in `localStorage` under `nn-site-theme` (`green` or `amber`; anything else counts as no choice).
+  `terminal.js` is a classic script in `<head>`, so the stored theme is on `<html data-theme>` before the first paint.
+- **Motion.** The home page's boot text types once per tab session (`sessionStorage` `nn-site-booted`), and a click
+  on a MODS, INSTALL or EXIT tab plays a short degauss on the next page (`nn-site-degauss`). Under
+  `prefers-reduced-motion: reduce` there is no typing, blinking, flicker or degauss, and every CSS animation and
+  transition sits inside `prefers-reduced-motion: no-preference`.
+- **Without JavaScript** every page shows the green theme, the full boot text and working links; the theme button
+  stays hidden. Only the mod list needs JavaScript. With storage blocked the button still works for the current page.
 
 Plain static files: no build step, no dependencies, no third-party requests (each page sets a strict
 Content-Security-Policy).
@@ -39,6 +57,21 @@ The tests use only Node's built-in test runner and a small fake DOM (`tests/fake
 `tests/fixtures/` is a synced copy of the catalog format's verifier fixtures and vocabulary, written by
 `tools/site/sync-fixtures.ps1` in the maintainers' workspace; don't edit it by hand. Hostile and over-long variants
 are built in the test code.
+
+### Layout check (Windows, Microsoft Edge)
+
+```sh
+node tools/layout-check.mjs <out-folder> [--catalog <dir>] [--edge <msedge.exe>]
+```
+
+Starts the preview server (by default with `tests/fixtures/dist/ok-schema2`) and drives headless Edge over the
+DevTools protocol. Each page (home, list, detail, unknown id, install) loads in both themes in an iframe 390 px wide
+(headless Edge won't lay a window out narrower than about 492 px) and 1280 px wide; it reports the frame's
+`scrollWidth` against its `clientWidth` and saves a full-height screenshot of each to `<out-folder>`. It also tabs
+through every page (the skip link must come first, every focused control must show a solid ring of 2 px or more),
+checks the boot typing and the degauss with and without reduced motion, and fails on any console error or CSP
+violation. Exit code 0 means all passed, 1 a problem (listed at the end), 2 a setup failure. Dev only: it isn't
+published.
 
 ## Publishing (maintainer, one time)
 

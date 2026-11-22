@@ -37,6 +37,7 @@ export class Element {
   setAttribute(name, value) { this.attributes.set(String(name).toLowerCase(), String(value)); }
   getAttribute(name) { return this.attributes.has(name) ? this.attributes.get(name) : null; }
   hasAttribute(name) { return this.attributes.has(name); }
+  removeAttribute(name) { this.attributes.delete(String(name).toLowerCase()); }
   appendChild(node) {
     if (!node || (node.nodeType !== 1 && node.nodeType !== 3)) throw new TypeError('appendChild: not a node');
     if (node.parentNode) node.parentNode.childNodes = node.parentNode.childNodes.filter((n) => n !== node);
@@ -67,7 +68,9 @@ export class Element {
 export class FakeDocument {
   constructor() {
     this.title = '';
+    this.documentElement = new Element(this, 'html');
     this.body = new Element(this, 'body');
+    this.documentElement.appendChild(this.body);
   }
   createElement(tag) { return new Element(this, tag); }
   createTextNode(text) { return new Text(text); }
