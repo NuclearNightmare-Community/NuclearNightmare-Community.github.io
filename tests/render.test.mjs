@@ -268,7 +268,7 @@ test('icon tile: no icon, a bad icon or one outside the org gives the letter onl
 
 test('icon tile letter: the first code point of the display name, uppercased, as text', () => {
   const base = schema2().packages[0];
-  const cases = [['map markers', 'M'], ['éclair', 'É'], ['\u{1F600} smile', '\u{1F600}'], ['<b>x</b>', '<'], ['9 lives', '9']];
+  const cases = [['map markers', 'M'], ['éclair', 'É'], ['\u{1F600} smile', '\u{1F600}'], ['<b>x</b>', '<'], ['9 lives', '9'], ['ßtraße', 'S']];
   for (const [name, want] of cases) {
     const mods = parseIndex(withPackages([{ ...base, displayName: name }])).mods;
     const view = render('list', mods);

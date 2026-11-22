@@ -47,13 +47,13 @@ function scopeLine(doc, key) {
   return p;
 }
 
-// The mod's tile: the first code point of its display name, uppercased, and over it the newest version's icon once
+// The mod's tile: the first code point of its display name, uppercased and cut to one code point (ß gives S), and over it the newest version's icon once
 // that has loaded (iconUrl, a checked release asset). Decorative: the name is next to it. A failed load removes the
 // image, so the letter shows. 64x64 in site.css whatever the image's own size.
 function iconTile(doc, mod) {
   const tile = el(doc, 'span', 'icon-tile');
   tile.setAttribute('aria-hidden', 'true');
-  const letter = el(doc, 'span', 'icon-letter', (Array.from(mod.displayName)[0] ?? '?').toUpperCase());
+  const letter = el(doc, 'span', 'icon-letter', Array.from((Array.from(mod.displayName)[0] ?? '?').toUpperCase())[0]);
   tile.appendChild(letter);
   const src = mod.newest?.icon;
   if (src) {
