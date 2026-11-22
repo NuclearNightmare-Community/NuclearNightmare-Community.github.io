@@ -78,7 +78,7 @@
               <li><strong>One mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. A mod that another installed mod needs can't be uninstalled while that one is installed.</li>
               <li><strong>Everything:</strong> close the game and run <code>Install-NNMods.exe</code> again. It offers <span class="ui">Update</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>: choose <span class="ui">Uninstall</span>. It ends with <q>Uninstalled.</q></li>
             </ul>
-            <p>The uninstall puts back whatever the installer moved aside (for example another UE4SS it found). Files it didn't write, such as mods added later and UE4SS's logs, aren't deleted: they move into a folder <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>.</p>
+            <p>The uninstall puts back whatever the installer moved aside (for example another UE4SS it found). Files it didn't write, such as mods added later and UE4SS's logs, aren't deleted. If the installer found no UE4SS, or replaced one, they move into a folder <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. If it found this same UE4SS already there, it removes only what it installed and leaves the rest where it is.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide help</p>

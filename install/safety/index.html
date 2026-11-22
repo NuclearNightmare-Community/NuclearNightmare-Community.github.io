@@ -56,12 +56,14 @@
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify by-hand</p>
             <h2>Check a download by hand</h2>
-            <p><strong>The installer's SHA-256.</strong> In PowerShell, in the folder that holds the file:</p>
+            <p><strong>The installer's SHA-256.</strong> In PowerShell, in the folder that holds the file (use the name your browser saved it under, for example <code>Install-NNMods (1).exe</code>):</p>
             <pre class="cmd"><code>Get-FileHash .\Install-NNMods.exe -Algorithm SHA256</code></pre>
-            <p>Compare the hash it prints with the <code>sha256</code> of the newest version of <code>nuclearnightmare-community.base-installer</code> in <a href="../../catalog/index.json"><code>index.json</code></a> (capitals don't matter). They must be equal. The same works for a mod's zip and its own entry.</p>
+            <p>Compare the hash it prints with the <code>sha256</code> of the <code>nuclearnightmare-community.base-installer</code> version in <a href="../../catalog/index.json"><code>index.json</code></a> that matches the release you downloaded (the tag on its release page). Capitals don't matter; they must be equal. Then check that this version isn't listed in <a href="../../catalog/revoked.json"><code>revoked.json</code></a>. The same works for a mod's zip and its own entry.</p>
             <p><strong>The catalog's signature.</strong> Save <a href="../../catalog/index.json"><code>index.json</code></a> and <a href="../../catalog/index.json.minisig"><code>index.json.minisig</code></a> into one folder. Install minisign (for example with <code>winget install jedisct1.minisign</code>), then run, in that folder:</p>
             <pre class="cmd"><code>minisign -Vm index.json -P RWTMW3t2NIgJibv9elTEM/p2j9B2DrKzVoduupfCeEsSP0bWFXT5M8B3</code></pre>
-            <p>It must print <q>Signature and comment signature verified</q>. If it doesn't, try the backup release key in place of the release key. If neither verifies, don't trust that copy.</p>
+            <p>It must print <q>Signature and comment signature verified</q>. If it doesn't, try the backup release key:</p>
+            <pre class="cmd"><code>minisign -Vm index.json -P RWQcDPnLk/l0BKY4ofTxhZvyEPjSOLs7llh1qJjaXY53fKaWT3yIuuxP</code></pre>
+            <p>If neither verifies, don't install from that copy, and report it under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>.</p>
             <p><strong>The revoked list.</strong> The same way, with <a href="../../catalog/revoked.json"><code>revoked.json</code></a>, <a href="../../catalog/revoked.json.minisig"><code>revoked.json.minisig</code></a> and the revoke key:</p>
             <pre class="cmd"><code>minisign -Vm revoked.json -P RWTUp/4U9P3jFC1b+ZSruRd583xJKN107RdGsdGO1wIBrBMRqxkuR5uX</code></pre>
           </li>
