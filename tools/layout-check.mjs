@@ -2,13 +2,15 @@
 // catalog, then drives Edge over the DevTools protocol:
 // - layout: each page (home, list, detail, unknown id, install, safety) in both themes, in an iframe of a harness page
 //   (headless Edge won't lay a window out narrower than about 492 px):
-//   - phones, 390x780 and 360x640: the monitor fills the frame and only its screen scrolls. Fails on horizontal
+//   - phones, 390x780 and 360x640 (portrait) and 740x360 (landscape): the monitor fills the frame and only its screen scrolls. Fails on horizontal
 //     overflow (page or screen), on any page overflow or scroll, if the monitor or the panel strip lies outside the
-//     frame, if the slot or the case label is displayed, or if the glass effects aren't drawn on the bezel. Saves
+//     frame, if the slot or the case label is displayed, if the glass effects (both pseudo-elements) aren't drawn on
+//     the bezel, or if a tap at the centre of the first tab or the DAY MODE button doesn't reach it. Saves
 //     <theme>-<w>x<h>-<page>-top.png, scrolls the screen to its end and saves -scrolled.png: fails if the page scrolled,
 //     the bezel or the panel moved, or a screen with more content than room didn't scroll.
+//   - forced colours, at 390x780: both bezel overlays are hidden.
 //   - desktop, 1280 px: the frame grows to the page; fails on horizontal overflow; saves <theme>-1280-<page>.png.
-// - phone keys: on the safety page (a long page) at both phone sizes, the skip link after scrolling down, Tab to the
+// - phone keys: on the safety page (a long page) at every phone size, the skip link after scrolling down, Tab to the
 //   last control in the screen, and PageDown with focus in main each scroll the screen, never the page.
 // - keyboard: on each page, in both themes, Tab through every control: the skip link comes first and every focused
 //   control shows a solid outline of at least 2 px.
@@ -25,7 +27,7 @@ import { join, resolve } from 'node:path';
 import { SITE_ROOT, createSiteServer } from './serve.mjs';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const PHONES = [[390, 780], [360, 640]];
+const PHONES = [[390, 780], [360, 640], [740, 360]];
 const DESKTOP = 1280;
 const THEMES = ['green', 'amber'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -216,7 +218,9 @@ async function main() {
         scrSW: scr.scrollWidth, scrCW: scr.clientWidth, scrSH: scr.scrollHeight, scrCH: scr.clientHeight, scrTop: scr.scrollTop,
         monitor: r(q('.monitor')), panel: r(q('.panel')), bezel: r(q('.bezel')),
         deco: shown('.slot, .case-label'),
-        glass: w.getComputedStyle(q('.bezel'), '::after').content !== 'none' && w.getComputedStyle(scr, '::after').display === 'none' };
+        glass: ['::before', '::after'].every((p) => w.getComputedStyle(q('.bezel'), p).content !== 'none' && w.getComputedStyle(scr, p).display === 'none'),
+        blocked: ['#tabs a', '#theme-toggle'].filter((s) => { const el = q(s), x = el.getBoundingClientRect();
+          const hit = d.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return !hit || !el.contains(hit); }) };
     })()`;
     for (const theme of THEMES) {
       // Phones: a fixed frame; the monitor fills it and only the screen scrolls. Shot at the top and scrolled to the end.
@@ -238,6 +242,7 @@ async function main() {
           if (top.vh - top.monitor.bottom > 12) bad.push(`monitor ends ${Math.round(top.vh - top.monitor.bottom)} px above the frame's bottom`);
           if (top.deco) bad.push('the slot or the case label is displayed');
           if (!top.glass) bad.push('the glass effects are not drawn on the bezel');
+          if (top.blocked.length) bad.push(`a tap at the centre of ${top.blocked.join(', ')} doesn't reach it`);
           await sleep(100);
           await shoot(join(out, `${theme}-${width}x${height}-${name}-top.png`), width, height);
           await evaluate(`(() => { const s = ${frame}.contentDocument.querySelector('.screen'); s.scrollTop = s.scrollHeight; return true; })()`);
@@ -270,7 +275,18 @@ async function main() {
       }
     }
 
-    // ---- Phone keys: on a long page (safety) at both phone sizes, the skip link, Tab to the last control and PageDown
+    // ---- Forced colours: the bezel overlays are hidden, like the screen's.
+    where = 'forced-colors 390x780 home';
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'forced-colors', value: 'active' }] });
+    await loadFrame('green', 390, 780, '/');
+    const forced = await evaluate(`(() => { const w = ${frame}.contentWindow, b = w.document.querySelector('.bezel');
+      return ['::before', '::after'].map((p) => w.getComputedStyle(b, p).display); })()`);
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }, { name: 'forced-colors', value: 'none' }] });
+    const forcedOk = forced.every((d) => d === 'none');
+    if (!forcedOk) problems.push(`phone: ${where}: bezel ::before/::after display ${forced.join('/')}, not none`);
+    console.log(`${forcedOk ? 'ok  ' : 'FAIL'} ${where.padEnd(32)} bezel overlays ${forced.join('/')}`);
+
+    // ---- Phone keys: on a long page (safety) at every phone size, the skip link, Tab to the last control and PageDown
     // scroll the screen, never the page.
     const press = async (key, code, vk, text) => {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) });

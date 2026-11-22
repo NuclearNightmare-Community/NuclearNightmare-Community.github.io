@@ -80,11 +80,12 @@ node tools/layout-check.mjs <out-folder> [--catalog <dir>] [--edge <msedge.exe>]
 Starts the preview server (by default with `tests/fixtures/dist/ok-schema2`) and drives headless Edge over the
 DevTools protocol. Each page (home, list, detail, unknown id, install, safety) loads in both themes in an iframe
 (headless Edge won't lay a window out narrower than about 492 px):
-- phone viewports 390x780 and 360x640, where the monitor fills the frame and only its screen scrolls. It fails on
-  any horizontal overflow, any page scroll, a monitor or panel strip outside the frame, or glass effects that move
-  with the content. It saves `<theme>-<w>x<h>-<page>-top.png`, scrolls the screen to its end and saves
-  `-scrolled.png`. On the safety page, at both sizes, the skip link, Tab to the last control and PageDown must scroll
-  the screen and never the page.
+- phone viewports 390x780 and 360x640 (portrait) and 740x360 (landscape), where the monitor fills the frame and only
+  its screen scrolls. It fails on any horizontal overflow, any page scroll, a monitor or panel strip outside the
+  frame, glass effects that aren't on the bezel or that block a tap on the first tab or DAY MODE. It saves
+  `<theme>-<w>x<h>-<page>-top.png`, scrolls the screen to its end and saves `-scrolled.png`. Under forced colours the
+  bezel overlays must be hidden. On the safety page, at every phone size, the skip link, Tab to the last control and
+  PageDown must scroll the screen and never the page.
 - 1280 px wide, where it fails on horizontal overflow and saves a full-height `<theme>-1280-<page>.png`.
 
 All screenshots go to `<out-folder>`. It also tabs
