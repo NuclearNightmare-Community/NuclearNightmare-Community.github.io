@@ -56,6 +56,8 @@ export function fakeFetch(body, { status = 200, headers = {}, chunk = 65536 } = 
 }
 
 const ALLOWED_ATTRS = new Set(['href', 'class', 'id']);
+// The icon's <img> (render.js iconTile) and its fixed attributes; src is checked by iconSrcAllowed.
+const IMG_ATTRS = new Map([['class', 'icon-img'], ['alt', ''], ['width', '64'], ['height', '64'], ['loading', 'lazy'], ['decoding', 'async'], ['referrerpolicy', 'no-referrer']]);
 // A scope icon's class: one of the fixed SCOPES keys, never text from the index.
 export const ICON_CLASS = /^scope-icon scope-(client|host|host-plus|both|unknown)$/;
 const LOCAL_HREFS = new Set(['./', '../', '../install/']);
@@ -70,12 +72,29 @@ export function hrefAllowed(href) {
   return u.href === href && u.hostname === 'github.com' && !u.username && !u.port && !u.search && !u.hash;
 }
 
-// Throws when the tree has a script-like element (or an img), an on* attribute, an attribute outside the allowlist,
-// an href the allowlist doesn't cover, or a scope icon class outside the fixed set.
+// True when `src` is an icon URL the site builds: a .png release asset of a NuclearNightmare-Community repo.
+export function iconSrcAllowed(src) {
+  if (!/^https:\/\/github\.com\/NuclearNightmare-Community\/[A-Za-z0-9._-]+\/releases\/download\/v[0-9A-Za-z.+-]+\/[A-Za-z0-9._-]+\.png$/i.test(src)) return false;
+  return hrefAllowed(src);
+}
+
+// Throws when the tree has a script-like element, an img other than the icon's (class icon-img, fixed attributes, an
+// allowed src, inside an aria-hidden icon-tile), an on* attribute, an attribute outside the allowlist, an href the
+// allowlist doesn't cover, or a scope icon class outside the fixed set.
 export function assertSafeTree(root) {
   for (const e of root.walk()) {
-    if (['script', 'iframe', 'object', 'embed', 'style', 'link', 'meta', 'base', 'form', 'img'].includes(e.tagName)) {
+    if (['script', 'iframe', 'object', 'embed', 'style', 'link', 'meta', 'base', 'form'].includes(e.tagName)) {
       throw new Error(`unsafe element <${e.tagName}>`);
+    }
+    if (e.tagName === 'img') {
+      const tile = e.parentNode;
+      if (!tile || !/^icon-tile( loaded)?$/.test(tile.getAttribute('class') ?? '') || tile.getAttribute('aria-hidden') !== 'true') throw new Error('img outside an icon tile');
+      for (const [k, v] of e.attributes) {
+        if (k === 'src') { if (!iconSrcAllowed(v)) throw new Error(`img src not allowed: ${v}`); continue; }
+        if (IMG_ATTRS.get(k) !== v) throw new Error(`img attribute ${k}="${v}" not allowed`);
+      }
+      if (!e.hasAttribute('src') || e.attributes.size !== IMG_ATTRS.size + 1) throw new Error('img attributes incomplete');
+      continue;
     }
     for (const [k, v] of e.attributes) {
       if (k.startsWith('on')) throw new Error(`event attribute ${k}`);

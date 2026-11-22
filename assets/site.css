@@ -396,6 +396,28 @@ main:focus { outline: none; }
 .links a { padding: 5px 10px; font-size: 13px; }
 .no-download { color: var(--text-dim); }
 
+/* A mod's tile: the name's first letter, and the mod's own icon over it once loaded (render.js iconTile). A fixed
+   64x64 box whatever the image's size; the image stays invisible until its load event. */
+.mod-head { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; min-width: 0; }
+.mod-detail .mod-head > h1, .mod .mod-head > h2 { margin: 0; min-width: 0; }
+.mod-detail .mod-head { margin-top: 12px; }
+.icon-tile {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  font: 700 28px/1 var(--font-display);
+}
+.icon-img { position: absolute; inset: 0; width: 64px; height: 64px; object-fit: contain; opacity: 0; }
+.icon-tile.loaded .icon-img { opacity: 1; }
+.icon-tile.loaded .icon-letter { visibility: hidden; }
+
 /* Scope icons: our own one-colour SVGs as masks, in the text colour. */
 .scope-icon {
   display: inline-block;

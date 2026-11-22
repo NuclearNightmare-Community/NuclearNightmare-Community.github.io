@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import { ROOT, loadTerminal, vocab } from './helpers.mjs';
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+// The mods page also loads the mods' icons: GitHub release assets and the host they redirect to (checked 2026-11-21).
+const CSP_MODS = CSP.replace("img-src 'self';", "img-src 'self' https://github.com https://release-assets.githubusercontent.com;");
+const CSP_OF = { 'index.html': CSP, 'mods/index.html': CSP_MODS, 'install/index.html': CSP };
 const PAGES = ['index.html', 'mods/index.html', 'install/index.html'];
 const NOTICE = 'A community-made project. Not affiliated with or endorsed by the developers of Nuclear Nightmare.';
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -27,7 +30,12 @@ test('render.js sets only allowlisted attributes', () => {
   const src = read('assets/render.js');
   const names = [...src.matchAll(/setAttribute\(\s*'([^']+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 0);
-  for (const n of names) assert.ok(['href', 'class'].includes(n) || n.startsWith('aria-'), n);
+  const img = ['src', 'alt', 'width', 'height', 'loading', 'decoding', 'referrerpolicy'];
+  for (const n of names) assert.ok(['href', 'class', ...img].includes(n) || n.startsWith('aria-'), n);
+  // The one src: the icon URL catalog.js built (iconUrl), set with setAttribute (a `.src =` is banned above).
+  assert.deepEqual([...src.matchAll(/setAttribute\(\s*'src',\s*([^)]*)\)/g)].map((m) => m[1]), ['src']);
+  assert.ok(/const src = mod\.newest\?\.icon;/.test(src));
+  assert.equal((src.match(/createElement\(|el\(doc, 'img'/g) ?? []).filter((m) => m.includes('img')).length, 1);
 });
 
 test('terminal.js sets only its own attributes and builds no markup', () => {
@@ -41,7 +49,8 @@ test('terminal.js sets only its own attributes and builds no markup', () => {
 test('every page has the CSP meta, the footer notice, and no inline script, style or handler', () => {
   for (const p of PAGES) {
     const html = read(p);
-    assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP}">`), `${p}: CSP`);
+    assert.ok(html.includes(`<meta http-equiv="Content-Security-Policy" content="${CSP_OF[p]}">`), `${p}: CSP`);
+    assert.equal((html.match(/Content-Security-Policy/g) ?? []).length, 1, `${p}: one CSP`);
     assert.ok(/<footer[^>]*>[\s\S]*<\/footer>/.test(html) && html.match(/<footer[^>]*>([\s\S]*)<\/footer>/)[1].includes(NOTICE), `${p}: footer notice`);
     assert.ok(!/<script(?![^>]*\ssrc=)/.test(html), `${p}: inline script`);
     assert.ok(!/<style/.test(html) && !/\sstyle=/.test(html), `${p}: inline style`);

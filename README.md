@@ -9,7 +9,12 @@ the game's developers.
   `/catalog/index.json` (the `NuclearNightmare-Community/catalog` repo's Pages site) in the browser, so publishing a
   new catalog changes the list with no site deploy. It treats the catalog as untrusted input: text is shown as text
   only, sizes and counts are bounded, and only release assets of `NuclearNightmare-Community` repos are linked as
-  downloads. The page doesn't check signatures; the mod manager and installer do.
+  downloads. The page doesn't check signatures; the mod manager and installer do. Each mod shows a 64x64 tile: the
+  first letter of its name, or the newest version's icon (a `.png` release asset passing the same rule as a download)
+  once that image has loaded. Browsers can't read GitHub release assets from script, so the page can't check the
+  icon's SHA-256: it shows the image only through `<img>`, and `mods/index.html`'s CSP allows images from
+  `github.com` and `release-assets.githubusercontent.com` (the asset redirect host) for it. A blocked or failed load
+  leaves the letter.
 - `install/`: the install guide, as a terminal walkthrough whose steps are still pending.
 - `assets/`: plain CSS and JavaScript. `catalog.js` holds every trust decision (no DOM), `render.js` builds
   the DOM with `createElement` and `textContent` only, and `mods.js` fetches and wires the page (these three are ES
@@ -32,8 +37,8 @@ file view. System fonts only (`--font-display`, `--font-body`); every colour is 
 - **Without JavaScript** every page shows the green theme, the full boot text and working links; the theme button
   stays hidden. Only the mod list needs JavaScript. With storage blocked the button still works for the current page.
 
-Plain static files: no build step, no dependencies, no third-party requests (each page sets a strict
-Content-Security-Policy).
+Plain static files: no build step, no dependencies, no third-party scripts, styles or fonts (each page sets a strict
+Content-Security-Policy; only the mods page loads images from GitHub, the mods' icons).
 
 ## Preview locally
 
