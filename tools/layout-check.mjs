@@ -1,6 +1,6 @@
 // Layout and keyboard check in headless Edge (dev only, not published). Starts the preview server (serve.mjs) with a
 // catalog, then drives Edge over the DevTools protocol:
-// - layout: each page (home, list, detail, unknown id, install) in both themes, in an iframe 390 px wide (headless
+// - layout: each page (home, list, detail, unknown id, install, safety) in both themes, in an iframe 390 px wide (headless
 //   Edge won't lay a window out narrower than about 492 px) and 1280 px wide. It reports the frame document's
 //   scrollWidth against its clientWidth and saves a full-height screenshot of each into <out>.
 // - keyboard: on each page, in both themes, Tab through every control: the skip link comes first and every focused
@@ -129,6 +129,7 @@ async function main() {
       ...(modId ? [['detail', `/mods/?id=${encodeURIComponent(modId)}`]] : []),
       ['unknown-id', '/mods/?id=no.such-mod'],
       ['install', '/install/'],
+      ['safety', '/install/safety/'],
     ];
     server = await startServer(args.catalog);
   } catch (e) {

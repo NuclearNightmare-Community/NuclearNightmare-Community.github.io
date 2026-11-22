@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>How downloads stay safe · Nuclear Nightmare community mods</title>
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<script src="../../assets/terminal.js"></script>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="monitor">
+  <div class="bezel">
+    <div class="screen">
+      <div class="static" aria-hidden="true"></div>
+      <header class="screen-head">
+        <a class="wordmark" href="../../"><span class="wm-mark" aria-hidden="true">NN</span><span class="wm-name">Nuclear Nightmare community mods</span></a>
+        <nav class="tabs" id="tabs" aria-label="Site">
+          <span class="path" id="prompt" aria-hidden="true">C:\FACILITY\INSTALL&gt; verify</span>
+          <a href="../../mods/">MODS</a>
+          <a href="../" aria-current="true">INSTALL</a>
+          <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>
+          <a href="../../">EXIT</a>
+        </nav>
+      </header>
+      <main id="content" tabindex="-1">
+        <h1>How downloads stay safe</h1>
+        <p>Every download this project offers is vouched for by a signed catalog. The Mod Manager checks those signatures and each download before it installs anything, and you can check the same things by hand. This page shows how. For installing, see the <a href="../">install guide</a>.</p>
+        <ol class="walkthrough">
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify catalog</p>
+            <h2>The signed catalog</h2>
+            <p>The catalog, <a href="../../catalog/index.json"><code>index.json</code></a>, lists every version of every mod, the base pack and the installer that we vouch for, each with its download address, its SHA-256 and its size in bytes.</p>
+            <p>It is signed with minisign by a release key that is kept offline. Its public key, a backup release key and a separate revoke key are built into Nucleus, which the Mod Manager uses to check the catalog. They are never read from a downloaded file: a new release key is accepted only when a file signed by a trusted release key announces it. A catalog whose signature doesn't verify against them is refused (the Mod Manager shows <q>CATALOG REFUSED</q> and installs nothing from it).</p>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify download</p>
+            <h2>Each download is checked</h2>
+            <p>Before it installs a mod, the Mod Manager checks that the downloaded file has exactly the size and the SHA-256 the signed catalog lists for that version. A file that differs, by a single byte, is not installed.</p>
+            <p>The installer <code>Install-NNMods.exe</code> is in the catalog too: its SHA-256 is in the catalog's installer entry (<code>nuclearnightmare-community.base-installer</code>) and on the <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a>. It isn't code-signed, so Windows can't tell you who made it; the SHA-256 is how you check it (below).</p>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify revoked</p>
+            <h2>Revoked versions</h2>
+            <p>If a version turns out to be broken or unsafe, it is listed in <code>revoked.json</code>, next to the catalog, with a reason. That file is signed by the separate revoke key, which can only withdraw versions, never vouch for new ones.</p>
+            <p>The Mod Manager marks a revoked mod you have installed <span class="ui">REVOKED</span> and shows the reason. It offers <span class="ui">UPDATE TO</span> a fixed version when there is one, or <span class="ui">UNINSTALL</span>. Nothing is removed for you: you decide.</p>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify site</p>
+            <h2>What this site does and doesn't do</h2>
+            <p>This site checks no signatures. The <a href="../../mods/">mod list</a> reads the same catalog and shows its text as plain text. It links a download only when it is a release file of a <code>NuclearNightmare-Community</code> repository on GitHub, but it doesn't check that file. The Mod Manager does, and so can you.</p>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify by-hand</p>
+            <h2>Check a download by hand</h2>
+            <p><strong>The installer's SHA-256.</strong> In PowerShell, in the folder that holds the file:</p>
+            <pre class="cmd"><code>Get-FileHash .\Install-NNMods.exe -Algorithm SHA256</code></pre>
+            <p>Compare the hash it prints with the <code>sha256</code> of the newest version of <code>nuclearnightmare-community.base-installer</code> in <a href="../../catalog/index.json"><code>index.json</code></a> (capitals don't matter). They must be equal. The same works for a mod's zip and its own entry.</p>
+            <p><strong>The catalog's signature.</strong> Save <a href="../../catalog/index.json"><code>index.json</code></a> and <a href="../../catalog/index.json.minisig"><code>index.json.minisig</code></a> into one folder. Install minisign (for example with <code>winget install jedisct1.minisign</code>), then run, in that folder:</p>
+            <pre class="cmd"><code>minisign -Vm index.json -P RWTMW3t2NIgJibv9elTEM/p2j9B2DrKzVoduupfCeEsSP0bWFXT5M8B3</code></pre>
+            <p>It must print <q>Signature and comment signature verified</q>. If it doesn't, try the backup release key in place of the release key. If neither verifies, don't trust that copy.</p>
+            <p><strong>The revoked list.</strong> The same way, with <a href="../../catalog/revoked.json"><code>revoked.json</code></a>, <a href="../../catalog/revoked.json.minisig"><code>revoked.json.minisig</code></a> and the revoke key:</p>
+            <pre class="cmd"><code>minisign -Vm revoked.json -P RWTUp/4U9P3jFC1b+ZSruRd583xJKN107RdGsdGO1wIBrBMRqxkuR5uX</code></pre>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>verify keys</p>
+            <h2>The public keys</h2>
+            <p>The keys built into Nucleus and used by the Mod Manager, as minisign public keys:</p>
+            <dl class="keys">
+              <dt>Release key <span class="key-name">release-2026</span></dt>
+              <dd><code>RWTMW3t2NIgJibv9elTEM/p2j9B2DrKzVoduupfCeEsSP0bWFXT5M8B3</code></dd>
+              <dt>Backup release key <span class="key-name">backup-2026</span></dt>
+              <dd><code>RWQcDPnLk/l0BKY4ofTxhZvyEPjSOLs7llh1qJjaXY53fKaWT3yIuuxP</code></dd>
+              <dt>Revoke key <span class="key-name">revoke-2026</span></dt>
+              <dd><code>RWTUp/4U9P3jFC1b+ZSruRd583xJKN107RdGsdGO1wIBrBMRqxkuR5uX</code></dd>
+            </dl>
+          </li>
+        </ol>
+        <p><a href="../">Back to the install guide</a></p>
+      </main>
+      <footer class="site-footer">
+        <p>A community-made project. Not affiliated with or endorsed by the developers of Nuclear Nightmare.</p>
+      </footer>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-deco" aria-hidden="true">
+      <span class="led on">POWER</span>
+      <span class="led">BATT</span>
+    </div>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" hidden>Day mode</button>
+    <div class="panel-deco" aria-hidden="true">
+      <span class="knob"></span>
+      <span class="knob turned"></span>
+      <span class="slot"></span>
+    </div>
+  </div>
+  <span class="case-label" aria-hidden="true">NN FIELD TERMINAL MK-II</span>
+</div>
+</body>
+</html>

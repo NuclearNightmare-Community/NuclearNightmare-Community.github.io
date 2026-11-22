@@ -276,7 +276,7 @@ main:focus { outline: none; }
   text-align: center;
   text-decoration: none;
 }
-.tabs a:hover, .tabs a[aria-current="page"] { background: var(--fill); color: var(--ink); text-shadow: none; }
+.tabs a:hover, .tabs a[aria-current="page"], .tabs a[aria-current="true"] { background: var(--fill); color: var(--ink); text-shadow: none; }
 
 /* ---------- Home ---------- */
 .boot {
@@ -308,6 +308,8 @@ main:focus { outline: none; }
 .home-links { list-style: none; padding: 0; margin: 22px 0 8px; display: grid; gap: 14px; max-width: 44rem; }
 .home-links li { color: var(--text-soft); }
 .home-links .btn { margin-right: 2px; }
+/* The download button leads the list: a little larger, with a thicker frame. */
+.home-links .btn.download { padding: 10px 18px; border-width: 2px; font-weight: 700; }
 
 /* Buttons: outlined phosphor; .solid is filled. */
 .btn, .links a {
@@ -509,8 +511,41 @@ main:focus { outline: none; }
 .step { padding: 10px 14px 12px; border: 1px solid var(--line); background: var(--surface-1); overflow-wrap: anywhere; }
 .step-cmd { margin: 0 0 4px; font-family: var(--font-display); color: var(--text); }
 .step h2 { margin: 0 0 4px; font-size: 1.05rem; text-transform: uppercase; }
-.pending { margin: 0; color: var(--text-dim); }
-.pending strong { color: var(--text); letter-spacing: 0.1em; }
+.step > :last-child { margin-bottom: 0; }
+.step p, .step-list, .step pre { margin: 0 0 10px; }
+.step-list { padding-left: 1.6em; }
+.step-list li + li { margin-top: 6px; }
+.step strong { color: var(--text); }
+.step .btn { margin: 4px 0; }
+/* Paths, file names and keys: long ones wrap anywhere so nothing scrolls sideways at 390 px. */
+code { font-family: var(--font-display); color: var(--text-soft); overflow-wrap: anywhere; }
+/* A command to type: a dark slot with a prompt mark, wrapped rather than scrolled. */
+.cmd {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  color: var(--text);
+  font: 14px/1.5 var(--font-display);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cmd::before { content: "> "; content: "> " / ""; color: var(--text-dim); }
+.cmd code { color: var(--text); }
+/* Words seen on screen (installer buttons, the Mod Manager's capitals), in an outlined key cap. */
+.ui {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+q { color: var(--text-soft); }
+.problems, .keys { margin: 0; }
+.problems dt, .keys dt { margin-top: 10px; color: var(--text); font-family: var(--font-display); font-weight: 700; }
+.problems dt:first-child, .keys dt:first-child { margin-top: 0; }
+.problems dd, .keys dd { margin: 4px 0 0 1.2em; color: var(--text-soft); }
+.key-name { margin-left: 6px; color: var(--text-dim); font-weight: 400; }
+.keys dd code { display: block; padding: 6px 10px; border: 1px dashed var(--line); background: var(--surface-3); color: var(--text); }
 
 /* ---------- Footer status line ---------- */
 .site-footer {
@@ -550,6 +585,8 @@ main:focus { outline: none; }
   .mod-detail { padding: 0 12px 14px; }
   .mod-detail::before { margin: 0 -12px 12px; }
   .slot { display: none; }
+  .ui { white-space: normal; }
+  .problems dd, .keys dd { margin-left: 0; }
 }
 
 /* ---------- Windows high contrast and other forced colours ---------- */
@@ -557,7 +594,7 @@ main:focus { outline: none; }
   .scope-icon, .cursor { forced-color-adjust: none; background-color: CanvasText; }
   .screen::before, .screen::after, .static, .monitor::before { display: none; }
   .mod::before { border-color: CanvasText; }
-  .tabs a[aria-current="page"] { text-decoration: underline; }
+  .tabs a[aria-current="page"], .tabs a[aria-current="true"] { text-decoration: underline; }
   .boot-rest { color: Canvas; }
 }
 

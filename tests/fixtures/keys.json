@@ -1,0 +1,20 @@
+{
+  "generatedBy": "tools/site/sync-fixtures.ps1 from the workspace (tools/release/verify.ps1 $BuiltInKeys); do not edit",
+  "keys": [
+    {
+      "role": "release",
+      "name": "release-2026",
+      "key": "RWTMW3t2NIgJibv9elTEM/p2j9B2DrKzVoduupfCeEsSP0bWFXT5M8B3"
+    },
+    {
+      "role": "backup",
+      "name": "backup-2026",
+      "key": "RWQcDPnLk/l0BKY4ofTxhZvyEPjSOLs7llh1qJjaXY53fKaWT3yIuuxP"
+    },
+    {
+      "role": "revoke",
+      "name": "revoke-2026",
+      "key": "RWTUp/4U9P3jFC1b+ZSruRd583xJKN107RdGsdGO1wIBrBMRqxkuR5uX"
+    }
+  ]
+}
