@@ -444,6 +444,44 @@ main:focus { outline: none; }
 .versions-scroll + .note, .versions-scroll + .updated { margin-top: 10px; }
 .versions tr:last-child td { border-bottom: 0; }
 
+/* On a phone the six columns don't fit: each version becomes a small record of label/value rows. The header row
+   stays for screen readers; the labels follow render.js's fixed column order. */
+@media (max-width: 600px) {
+  .versions-scroll { overflow: visible; border: 0; }
+  .versions, .versions tbody, .versions tr { display: block; }
+  .versions thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .versions tr { padding: 6px 10px; border: 1px solid var(--line); }
+  .versions tr + tr { margin-top: 10px; }
+  .versions td, .versions td:nth-child(-n+2) {
+    display: grid;
+    grid-template-columns: minmax(0, 9.5em) minmax(0, 1fr);
+    gap: 8px;
+    padding: 3px 0;
+    border-bottom: 0;
+    white-space: normal;
+  }
+  .versions td::before {
+    color: var(--text-dim);
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .versions td:nth-child(1)::before { content: "Version"; }
+  .versions td:nth-child(2)::before { content: "Date"; }
+  .versions td:nth-child(3)::before { content: "Game"; }
+  .versions td:nth-child(4)::before { content: "Scope"; }
+  .versions td:nth-child(5)::before { content: "Download"; }
+  .versions td:nth-child(6)::before { content: "Notes"; }
+}
+
 /* ---------- Install: the terminal walkthrough ---------- */
 .walkthrough { list-style: none; padding: 0; margin: 20px 0; display: grid; gap: 14px; max-width: 48rem; }
 .step { padding: 10px 14px 12px; border: 1px solid var(--line); background: var(--surface-1); overflow-wrap: anywhere; }
