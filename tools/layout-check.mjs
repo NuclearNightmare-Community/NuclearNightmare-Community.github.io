@@ -1,14 +1,21 @@
 // Layout and keyboard check in headless Edge (dev only, not published). Starts the preview server (serve.mjs) with a
 // catalog, then drives Edge over the DevTools protocol:
-// - layout: each page (home, list, detail, unknown id, install, safety) in both themes, in an iframe 390 px wide (headless
-//   Edge won't lay a window out narrower than about 492 px) and 1280 px wide. It reports the frame document's
-//   scrollWidth against its clientWidth and saves a full-height screenshot of each into <out>.
+// - layout: each page (home, list, detail, unknown id, install, safety) in both themes, in an iframe of a harness page
+//   (headless Edge won't lay a window out narrower than about 492 px):
+//   - phones, 390x780 and 360x640: the monitor fills the frame and only its screen scrolls. Fails on horizontal
+//     overflow (page or screen), on any page overflow or scroll, if the monitor or the panel strip lies outside the
+//     frame, if the slot or the case label is displayed, or if the glass effects aren't drawn on the bezel. Saves
+//     <theme>-<w>x<h>-<page>-top.png, scrolls the screen to its end and saves -scrolled.png: fails if the page scrolled,
+//     the bezel or the panel moved, or a screen with more content than room didn't scroll.
+//   - desktop, 1280 px: the frame grows to the page; fails on horizontal overflow; saves <theme>-1280-<page>.png.
+// - phone keys: on the safety page (a long page) at both phone sizes, the skip link after scrolling down, Tab to the
+//   last control in the screen, and PageDown with focus in main each scroll the screen, never the page.
 // - keyboard: on each page, in both themes, Tab through every control: the skip link comes first and every focused
 //   control shows a solid outline of at least 2 px.
 // - motion: the boot types on the first home load of a session only, and a tab click plays the degauss on the next
 //   page, both only without prefers-reduced-motion: reduce.
 // - console: any script error, CSP violation or other console error on any page.
-// Exits 1 on any overflow, keyboard, motion or console problem; 2 on a setup problem.
+// Exits 1 on any overflow, phone, keyboard, motion or console problem; 2 on a setup problem.
 //   node tools/layout-check.mjs <out> [--catalog <dir>] [--edge <msedge.exe>]
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
@@ -18,7 +25,8 @@ import { join, resolve } from 'node:path';
 import { SITE_ROOT, createSiteServer } from './serve.mjs';
 
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const WIDTHS = [390, 1280];
+const PHONES = [[390, 780], [360, 640]];
+const DESKTOP = 1280;
 const THEMES = ['green', 'amber'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -182,28 +190,131 @@ async function main() {
     // ---- Layout: screenshots in a frame, reduced motion so they are stable.
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await navigate(`${origin}/__layout/harness.html`);
+    const frame = `document.getElementById('f')`;
+    const loadFrame = async (theme, width, height, path) => {
+      await evaluate(`localStorage.setItem('nn-site-theme', ${JSON.stringify(theme)}); sessionStorage.setItem('nn-site-booted', '1'); true`);
+      await evaluate(`(async () => { const f = ${frame}; f.style.width = '${width}px'; f.style.height = '${height}px';
+        await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); f.src = ${JSON.stringify(path)}; }); return true; })()`);
+      await evaluate(settle(`${frame}.contentDocument`));
+    };
+    const shoot = async (file, width, height) => {
+      const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height, scale: 1 } });
+      writeFileSync(file, Buffer.from(shot.data, 'base64'));
+    };
+    // Scroll offsets of the frame's page (window, html and body, which can each scroll programmatically).
+    const PAGE_SCROLL = `(w.scrollX + w.scrollY + e.scrollLeft + e.scrollTop + b.scrollLeft + b.scrollTop)`;
+    // Phone metrics inside the frame: page and screen overflow, page scroll, where the monitor, panel and bezel sit,
+    // whether the slot or case label is displayed, and whether the glass effects are drawn on the bezel.
+    const PHONE_STATE = `(() => { const w = ${frame}.contentWindow, d = w.document, e = d.documentElement, b = d.body;
+      const q = (s) => d.querySelector(s);
+      const r = (el) => { const x = el.getBoundingClientRect(); return { top: x.top, bottom: x.bottom, left: x.left, right: x.right }; };
+      const shown = (s) => [...d.querySelectorAll(s)].some((el) => w.getComputedStyle(el).display !== 'none');
+      const scr = q('.screen');
+      return { theme: e.getAttribute('data-theme'), vh: w.innerHeight, vw: w.innerWidth,
+        sw: Math.max(e.scrollWidth, b.scrollWidth), cw: e.clientWidth, sh: Math.max(e.scrollHeight, b.scrollHeight), ch: e.clientHeight,
+        pageScroll: ${PAGE_SCROLL},
+        scrSW: scr.scrollWidth, scrCW: scr.clientWidth, scrSH: scr.scrollHeight, scrCH: scr.clientHeight, scrTop: scr.scrollTop,
+        monitor: r(q('.monitor')), panel: r(q('.panel')), bezel: r(q('.bezel')),
+        deco: shown('.slot, .case-label'),
+        glass: w.getComputedStyle(q('.bezel'), '::after').content !== 'none' && w.getComputedStyle(scr, '::after').display === 'none' };
+    })()`;
     for (const theme of THEMES) {
-      for (const width of WIDTHS) {
+      // Phones: a fixed frame; the monitor fills it and only the screen scrolls. Shot at the top and scrolled to the end.
+      for (const [width, height] of PHONES) {
         for (const [name, path] of PAGES) {
-          where = `${theme} ${width}px ${name}`;
-          await evaluate(`localStorage.setItem('nn-site-theme', ${JSON.stringify(theme)}); sessionStorage.setItem('nn-site-booted', '1'); true`);
-          await evaluate(`(async () => { const f = document.getElementById('f'); f.style.width = '${width}px'; f.style.height = '900px';
-            await new Promise((ok) => { f.addEventListener('load', ok, { once: true }); f.src = ${JSON.stringify(path)}; }); return true; })()`);
-          await evaluate(settle(`document.getElementById('f').contentDocument`));
-          const m = await evaluate(`(() => { const f = document.getElementById('f'); const d = f.contentDocument; const e = d.documentElement;
-            const res = { sw: e.scrollWidth, cw: e.clientWidth, bw: d.body.scrollWidth, theme: e.getAttribute('data-theme'), h: e.scrollHeight };
-            f.style.height = res.h + 'px'; return res; })()`);
+          where = `${theme} ${width}x${height} ${name}`;
+          await loadFrame(theme, width, height, path);
+          const top = await evaluate(PHONE_STATE);
+          const bad = [];
+          if (top.theme !== theme) bad.push(`data-theme is ${top.theme}`);
+          if (top.sw > top.cw) bad.push(`page scrollWidth ${top.sw} > clientWidth ${top.cw}`);
+          if (top.scrSW > top.scrCW) bad.push(`screen scrollWidth ${top.scrSW} > clientWidth ${top.scrCW}`);
+          if (top.sh > top.ch) bad.push(`page scrollHeight ${top.sh} > clientHeight ${top.ch}`);
+          if (top.pageScroll !== 0) bad.push(`page scrolled by ${top.pageScroll}`);
+          for (const part of ['monitor', 'panel']) {
+            const x = top[part];
+            if (x.top < 0 || x.left < 0 || x.bottom > top.vh || x.right > top.vw) bad.push(`${part} outside the frame (${Math.round(x.top)}..${Math.round(x.bottom)} of ${top.vh})`);
+          }
+          if (top.vh - top.monitor.bottom > 12) bad.push(`monitor ends ${Math.round(top.vh - top.monitor.bottom)} px above the frame's bottom`);
+          if (top.deco) bad.push('the slot or the case label is displayed');
+          if (!top.glass) bad.push('the glass effects are not drawn on the bezel');
           await sleep(100);
-          const wide = Math.max(m.sw, m.bw);
-          const ok = wide <= m.cw;
-          if (!ok) problems.push(`overflow: ${where}: scrollWidth ${wide} > clientWidth ${m.cw}`);
-          if (m.theme !== theme) problems.push(`theme: ${where}: data-theme is ${m.theme}`);
-          const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width, height: m.h, scale: 1 } });
-          const file = join(out, `${theme}-${width}-${name}.png`);
-          writeFileSync(file, Buffer.from(shot.data, 'base64'));
-          console.log(`${ok ? 'ok  ' : 'FAIL'} ${where.padEnd(28)} scrollWidth ${wide} clientWidth ${m.cw}  ${file}`);
+          await shoot(join(out, `${theme}-${width}x${height}-${name}-top.png`), width, height);
+          await evaluate(`(() => { const s = ${frame}.contentDocument.querySelector('.screen'); s.scrollTop = s.scrollHeight; return true; })()`);
+          await sleep(100);
+          const end = await evaluate(PHONE_STATE);
+          if (end.pageScroll !== 0) bad.push(`page scrolled by ${end.pageScroll} after scrolling the screen`);
+          if (JSON.stringify(end.bezel) !== JSON.stringify(top.bezel) || JSON.stringify(end.panel) !== JSON.stringify(top.panel)) bad.push('the bezel or the panel moved when the screen scrolled');
+          if (end.scrSH > end.scrCH && !(end.scrTop > 0)) bad.push(`screen content taller than the screen (${end.scrSH} > ${end.scrCH}) but it did not scroll`);
+          await shoot(join(out, `${theme}-${width}x${height}-${name}-scrolled.png`), width, height);
+          for (const b of bad) problems.push(`phone: ${where}: ${b}`);
+          console.log(`${bad.length ? 'FAIL' : 'ok  '} ${where.padEnd(32)} screen ${top.scrCH} of ${top.scrSH} px, scrolled to ${end.scrTop}; page ${top.sh} of ${top.ch}`);
         }
       }
+      // Desktop: the frame grows to the page; a full-height shot.
+      const width = DESKTOP;
+      for (const [name, path] of PAGES) {
+        where = `${theme} ${width}px ${name}`;
+        await loadFrame(theme, width, 900, path);
+        const m = await evaluate(`(() => { const f = ${frame}; const d = f.contentDocument; const e = d.documentElement;
+          const res = { sw: e.scrollWidth, cw: e.clientWidth, bw: d.body.scrollWidth, theme: e.getAttribute('data-theme'), h: e.scrollHeight };
+          f.style.height = res.h + 'px'; return res; })()`);
+        await sleep(100);
+        const wide = Math.max(m.sw, m.bw);
+        const ok = wide <= m.cw;
+        if (!ok) problems.push(`overflow: ${where}: scrollWidth ${wide} > clientWidth ${m.cw}`);
+        if (m.theme !== theme) problems.push(`theme: ${where}: data-theme is ${m.theme}`);
+        const file = join(out, `${theme}-${width}-${name}.png`);
+        await shoot(file, width, m.h);
+        console.log(`${ok ? 'ok  ' : 'FAIL'} ${where.padEnd(32)} scrollWidth ${wide} clientWidth ${m.cw}  ${file}`);
+      }
+    }
+
+    // ---- Phone keys: on a long page (safety) at both phone sizes, the skip link, Tab to the last control and PageDown
+    // scroll the screen, never the page.
+    const press = async (key, code, vk, text) => {
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
+    };
+    const LONG = PAGES.find(([n]) => n === 'safety') ?? PAGES[0];
+    const SCROLL_STATE = `(() => { const w = ${frame}.contentWindow, d = w.document, e = d.documentElement, b = d.body, s = d.querySelector('.screen');
+      const a = d.activeElement, sr = s.getBoundingClientRect(), ar = a ? a.getBoundingClientRect() : null;
+      return { pageScroll: ${PAGE_SCROLL}, scrTop: s.scrollTop, max: s.scrollHeight - s.clientHeight, isLast: a === window.__last,
+        active: a ? (a.id || a.tagName.toLowerCase() + ':' + (a.textContent || '').trim().slice(0, 30)) : null,
+        inView: !!ar && ar.top >= sr.top - 1 && ar.bottom <= sr.bottom + 1, topInView: !!ar && ar.top >= sr.top - 1 && ar.top < sr.bottom }; })()`;
+    for (const [width, height] of PHONES) {
+      where = `phone keys ${width}x${height} ${LONG[0]}`;
+      await loadFrame('green', width, height, LONG[1]);
+      const bad = [];
+      // The skip link, activated with Enter after the screen was scrolled to its end.
+      await evaluate(`(() => { const w = ${frame}.contentWindow, d = w.document, s = d.querySelector('.screen'); s.scrollTop = s.scrollHeight;
+        w.focus(); d.querySelector('.skip').focus({ preventScroll: true }); return true; })()`);
+      const before = await evaluate(SCROLL_STATE);
+      await press('Enter', 'Enter', 13, '\r');
+      await sleep(400);
+      const skip = await evaluate(SCROLL_STATE);
+      if (!(before.max > 0)) bad.push(`the screen has nothing to scroll (${before.max} px)`);
+      if (skip.active !== 'content' || !skip.topInView || !(skip.scrTop < before.scrTop) || skip.pageScroll !== 0) {
+        bad.push(`skip link: focus ${skip.active}, top of main in view ${skip.topInView}, screen ${before.scrTop} -> ${skip.scrTop}, page ${skip.pageScroll}`);
+      }
+      // Tab from the second-last to the last control in the screen, with the screen at the top.
+      await evaluate(`(() => { const d = ${frame}.contentDocument, s = d.querySelector('.screen'); s.scrollTop = 0;
+        const all = [...s.querySelectorAll('a[href], button, input, select, textarea')].filter((el) => el.getClientRects().length);
+        all[all.length - 2].focus({ preventScroll: true }); window.__last = all[all.length - 1]; return true; })()`);
+      await press('Tab', 'Tab', 9);
+      await sleep(300);
+      const last = await evaluate(SCROLL_STATE);
+      if (!last.isLast || !last.inView || !(last.scrTop > 0) || last.pageScroll !== 0) {
+        bad.push(`Tab to the last control: reached it ${last.isLast} (${last.active}), in view ${last.inView}, screen ${last.scrTop}, page ${last.pageScroll}`);
+      }
+      // PageDown with focus in main and the screen at the top.
+      await evaluate(`(() => { const d = ${frame}.contentDocument; d.querySelector('.screen').scrollTop = 0; d.getElementById('content').focus({ preventScroll: true }); return true; })()`);
+      await press('PageDown', 'PageDown', 34);
+      await sleep(600);
+      const pd = await evaluate(SCROLL_STATE);
+      if (!(pd.scrTop > 0) || pd.pageScroll !== 0) bad.push(`PageDown: screen ${pd.scrTop}, page ${pd.pageScroll}`);
+      for (const b of bad) problems.push(`phone: ${where}: ${b}`);
+      console.log(`${bad.length ? 'FAIL' : 'ok  '} ${where.padEnd(32)} skip link ${before.scrTop} -> ${skip.scrTop}; last control at ${last.scrTop}; PageDown to ${pd.scrTop}`);
     }
 
     // ---- Keyboard: top-level pages, motion allowed, Tab through every control.
