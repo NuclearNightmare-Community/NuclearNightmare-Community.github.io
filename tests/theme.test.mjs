@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { SCOPES } from '../assets/catalog.js';
 import { ROOT } from './helpers.mjs';
 
 const css = readFileSync(join(ROOT, 'assets', 'site.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -97,6 +98,37 @@ test('screen text reaches 4.5:1 on every screen background, in both themes', () 
   for (const theme of Object.keys(THEMES)) {
     for (const fg of TEXT) check(theme, fg, backgrounds(THEMES[theme]), 4.5);
     check(theme, '--ink', [['--fill', parse(THEMES[theme]['--fill'])]], 4.5);
+  }
+});
+
+test('screen text reaches 4.5:1 on a scanline row too, the scanline darkening text and background alike', () => {
+  for (const [theme, t] of Object.entries(THEMES)) {
+    const scan = parse(t['--scanline']);
+    const v = parse(t['--vignette']);
+    const bare = [['--scr-1', '--scr-2', '--scr-3', '--surface-1', '--surface-2', '--surface-3'].map((k) => [k, parse(t[k])]),
+      [['vignetted edge', over(v, over(v, parse(t['--scr-3'])))]]].flat();
+    const pairs = [...TEXT.flatMap((fg) => bare.map(([name, bg]) => [fg, name, parse(t[fg]), bg])), ['--ink', '--fill', parse(t['--ink']), parse(t['--fill'])]];
+    for (const [fg, name, f, b] of pairs) {
+      const r = contrast(over(scan, f), over(scan, b));
+      assert.ok(r >= 4.5, `${theme}: ${fg} on ${name} under a scanline is ${r.toFixed(2)}:1, needs 4.5:1`);
+    }
+  }
+});
+
+test('every scope key has its own mask in site.css, pointing at an icon file that exists', () => {
+  const rule = (selector) => {
+    const m = new RegExp(`(?:^|\\})\\s*${selector.replace(/[.-]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css);
+    assert.ok(m, `no rule for ${selector}`);
+    return m[1];
+  };
+  const base = rule('.scope-icon');
+  assert.ok(base.includes(`mask: url(scope/${SCOPES.unknown.icon})`), '.scope-icon defaults to the unknown icon');
+  assert.ok(existsSync(join(ROOT, 'assets', 'scope', SCOPES.unknown.icon)));
+  for (const [key, scope] of Object.entries(SCOPES)) {
+    if (key === 'unknown') continue;
+    const body = rule(`.scope-${key}`);
+    assert.ok(new RegExp(`(?<![-\\w])mask-image:\\s*url\\(scope/${scope.icon.replace(/[.-]/g, '\\$&')}\\)`).test(body), `.scope-${key} mask-image`);
+    assert.ok(existsSync(join(ROOT, 'assets', 'scope', scope.icon)), scope.icon);
   }
 });
 

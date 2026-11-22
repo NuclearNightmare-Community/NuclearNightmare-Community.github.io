@@ -207,7 +207,7 @@ test('degauss: only after a plain click on one of our tab links, once, and for 4
   assert.equal(T.markTabClicks(e), 3, 'MODS, INSTALL and EXIT; not the off-site FEEDBACK');
   p.tabs.feedback.dispatch('click');
   assert.equal(session.data.has('nn-site-degauss'), false);
-  for (const [k, v] of [['ctrlKey', true], ['metaKey', true], ['shiftKey', true], ['button', 1]]) {
+  for (const [k, v] of [['ctrlKey', true], ['metaKey', true], ['shiftKey', true], ['altKey', true], ['button', 1]]) {
     for (const fn of p.tabs.mods.listeners.get('click')) fn({ type: 'click', [k]: v });
   }
   assert.equal(session.data.has('nn-site-degauss'), false, 'a new tab or window gets no degauss');
