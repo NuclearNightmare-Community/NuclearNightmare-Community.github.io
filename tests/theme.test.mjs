@@ -138,6 +138,21 @@ test('borders, the focus ring and the scope icons (text colour) reach 3:1, in bo
   }
 });
 
+test('borders and the focus ring reach 3:1 on a scanline row too, the scanline darkening both alike', () => {
+  for (const [theme, t] of Object.entries(THEMES)) {
+    const scan = parse(t['--scanline']);
+    const v = parse(t['--vignette']);
+    const bare = [['--scr-1', '--scr-2', '--scr-3', '--surface-1', '--surface-2', '--surface-3'].map((k) => [k, parse(t[k])]),
+      [['vignetted edge', over(v, over(v, parse(t['--scr-3'])))]]].flat();
+    for (const fg of ['--line', '--focus']) {
+      for (const [name, b] of bare) {
+        const r = contrast(over(scan, parse(t[fg])), over(scan, b));
+        assert.ok(r >= 3, `${theme}: ${fg} on ${name} under a scanline is ${r.toFixed(2)}:1, needs 3:1`);
+      }
+    }
+  }
+});
+
 test('the case: its label and panel text reach 4.5:1, its focus ring 3:1, also on the desk', () => {
   for (const theme of Object.keys(THEMES)) {
     const t = THEMES[theme];
