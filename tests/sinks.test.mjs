@@ -101,6 +101,7 @@ test('every page: favicon, terminal.js in <head>, the skip link first, the tab b
     assert.equal(firstFocusable[0], '<a class="skip" href="#content">', `${p}: skip link first`);
     assert.ok(body.includes('<main id="content" tabindex="-1">'), `${p}: skip target`);
     const nav = body.match(/<nav class="tabs" id="tabs" aria-label="Site">([\s\S]*?)<\/nav>/)[1];
+    assert.ok(nav.includes('<span class="path" id="prompt" aria-hidden="true">'), `${p}: the prompt path is decorative`);
     const tabs = [...nav.matchAll(/<a href="([^"]*)"( aria-current="page")?>([^<]*)<\/a>/g)].map((m) => ({ href: m[1], current: Boolean(m[2]), text: m[3] }));
     assert.deepEqual(tabs.map((t) => t.text), ['MODS', 'INSTALL', 'FEEDBACK', 'EXIT'], `${p}: tab order`);
     assert.deepEqual(tabs.filter((t) => t.current).map((t) => t.text), [current[p]], `${p}: aria-current`);

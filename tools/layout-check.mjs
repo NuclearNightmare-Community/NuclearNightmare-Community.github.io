@@ -49,7 +49,10 @@ function startServer(catalog) {
     }
     handle(req, res);
   });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+  return new Promise((ok, fail) => {
+    server.once('error', fail);
+    server.listen(0, '127.0.0.1', () => ok(server));
+  });
 }
 
 async function startEdge(exe, profile) {
@@ -112,19 +115,26 @@ async function main() {
     console.error(e.message);
     return 2;
   }
-  const out = resolve(args.out);
-  mkdirSync(out, { recursive: true });
-  const fixture = JSON.parse(readFileSync(join(args.catalog, 'index.json'), 'utf8'));
-  const modId = fixture.packages.find((p) => p.kind === 'mod')?.id;
-  const PAGES = [
-    ['home', '/'],
-    ['list', '/mods/'],
-    ...(modId ? [['detail', `/mods/?id=${encodeURIComponent(modId)}`]] : []),
-    ['unknown-id', '/mods/?id=no.such-mod'],
-    ['install', '/install/'],
-  ];
-
-  const server = await startServer(args.catalog);
+  let out;
+  let PAGES;
+  let server;
+  try {
+    out = resolve(args.out);
+    mkdirSync(out, { recursive: true });
+    const fixture = JSON.parse(readFileSync(join(args.catalog, 'index.json'), 'utf8'));
+    const modId = fixture.packages.find((p) => p.kind === 'mod')?.id;
+    PAGES = [
+      ['home', '/'],
+      ['list', '/mods/'],
+      ...(modId ? [['detail', `/mods/?id=${encodeURIComponent(modId)}`]] : []),
+      ['unknown-id', '/mods/?id=no.such-mod'],
+      ['install', '/install/'],
+    ];
+    server = await startServer(args.catalog);
+  } catch (e) {
+    console.error(`setup: ${e.message}`);
+    return 2;
+  }
   const origin = `http://127.0.0.1:${server.address().port}`;
   const profile = mkdtempSync(join(tmpdir(), 'nn-layout-'));
   let edge;
