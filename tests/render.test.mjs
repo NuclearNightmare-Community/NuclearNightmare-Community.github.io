@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseIndex } from '../assets/catalog.js';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { SCOPES, parseIndex } from '../assets/catalog.js';
 import { MESSAGES, renderDetail, renderList, renderMessage, renderNotes } from '../assets/render.js';
 import { FakeDocument, serialize } from './fakedom.mjs';
-import { assertSafeTree, dist, distNames, linksOf, schema2, textsOf, toOrg } from './helpers.mjs';
+import { ROOT, assertSafeTree, dist, distNames, linksOf, schema2, textsOf, toOrg } from './helpers.mjs';
 
 const fresh = () => {
   const doc = new FakeDocument();
@@ -170,4 +172,35 @@ test('every synced fixture renders a safe tree (list and detail), raw and in the
       }
     }
   }
+});
+
+test('every scope key gets its own icon class and words, on the list and on the detail page', () => {
+  const base = schema2().packages[0];
+  for (const key of Object.keys(SCOPES)) {
+    const r = parseIndex(withPackages([{ ...base, versions: [{ ...base.versions[0], scope: key }] }]));
+    assert.equal(r.mods.length, 1, key);
+    for (const page of ['list', 'detail']) {
+      const { doc, view } = fresh();
+      if (page === 'list') renderList(doc, view, r.mods);
+      else renderDetail(doc, view, r.mods[0], '2026-10-01');
+      assertSafeTree(view);
+      const line = [...view.walk()].find((e) => e.getAttribute('class') === 'scope');
+      const icon = line.children.find((e) => (e.getAttribute('class') ?? '').startsWith('scope-icon'));
+      assert.equal(icon.getAttribute('class'), `scope-icon scope-${key}`, `${page} ${key}`);
+      assert.equal(textsOf(line, 'scope-words')[0], SCOPES[key].words, `${page} ${key}`);
+    }
+  }
+});
+
+test("site.css's phone labels for the version table match renderDetail's columns, in order", () => {
+  const css = readFileSync(join(ROOT, 'assets', 'site.css'), 'utf8');
+  const labels = [...css.matchAll(/\.versions td:nth-child\((\d+)\)::before\s*\{\s*content:\s*"([^"]*)"/g)]
+    .map((m) => [Number(m[1]), m[2]]).sort((a, b) => a[0] - b[0]);
+  const { doc, view } = fresh();
+  renderDetail(doc, view, parseIndex(toOrg(dist('ok-schema2'))).mods[0], '2026-10-01');
+  const heads = [...view.walk()].filter((e) => e.tagName === 'th').map((e) => e.textContent);
+  assert.deepEqual(labels.map(([n]) => n), heads.map((_, i) => i + 1), 'one label per column, numbered 1..n');
+  // The CSS uppercases the labels; "Notes" is the short form of "Release notes".
+  const short = { 'release notes': 'notes' };
+  assert.deepEqual(labels.map(([, t]) => t.toLowerCase()), heads.map((h) => short[h.toLowerCase()] ?? h.toLowerCase()));
 });
