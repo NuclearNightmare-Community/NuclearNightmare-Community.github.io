@@ -204,6 +204,7 @@ test('the safety page explains the catalog, hashes and revocations, and shows ev
   assert.deepEqual(listed, keys.map((k) => ({ label: label[k.role], name: k.name, key: k.key })));
   // The commands use the release and the revoke key.
   assert.ok(t.includes(`minisign -Vm index.json -P ${keys[0].key}`) && t.includes(`minisign -Vm revoked.json -P ${keys[2].key}`));
+  assert.ok(t.includes(`minisign -Vm index.json -P ${keys[1].key}`), 'the backup-key fallback command');
   // Every key-shaped string on the page is one of the trusted keys.
   for (const m of html.matchAll(/\bRW[A-Za-z0-9+/]{40,}={0,2}/g)) assert.ok(keys.some((k) => k.key === m[0]), `unknown key ${m[0]}`);
 });
