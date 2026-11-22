@@ -78,9 +78,16 @@ node tools/layout-check.mjs <out-folder> [--catalog <dir>] [--edge <msedge.exe>]
 ```
 
 Starts the preview server (by default with `tests/fixtures/dist/ok-schema2`) and drives headless Edge over the
-DevTools protocol. Each page (home, list, detail, unknown id, install, safety) loads in both themes in an iframe 390 px wide
-(headless Edge won't lay a window out narrower than about 492 px) and 1280 px wide; it reports the frame's
-`scrollWidth` against its `clientWidth` and saves a full-height screenshot of each to `<out-folder>`. It also tabs
+DevTools protocol. Each page (home, list, detail, unknown id, install, safety) loads in both themes in an iframe
+(headless Edge won't lay a window out narrower than about 492 px):
+- phone viewports 390x780 and 360x640, where the monitor fills the frame and only its screen scrolls. It fails on
+  any horizontal overflow, any page scroll, a monitor or panel strip outside the frame, or glass effects that move
+  with the content. It saves `<theme>-<w>x<h>-<page>-top.png`, scrolls the screen to its end and saves
+  `-scrolled.png`. On the safety page, at both sizes, the skip link, Tab to the last control and PageDown must scroll
+  the screen and never the page.
+- 1280 px wide, where it fails on horizontal overflow and saves a full-height `<theme>-1280-<page>.png`.
+
+All screenshots go to `<out-folder>`. It also tabs
 through every page (the skip link must come first, every focused control must show a solid ring of 2 px or more),
 checks the boot typing and the degauss with and without reduced motion, and fails on any console error or CSP
 violation. Exit code 0 means all passed, 1 a problem (listed at the end), 2 a setup failure. Dev only: it isn't

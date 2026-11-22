@@ -559,19 +559,57 @@ q { color: var(--text-soft); }
 .site-footer p { margin: 0; }
 .site-footer p::before { content: "> "; content: "> " / ""; }
 
-/* ---------- Narrow screens: the panel moves below the screen as a row ---------- */
+/* ---------- Narrow screens: the monitor fills the phone and only the screen scrolls ---------- */
+/* The page itself never scrolls: the monitor is as tall as the visible area (dvh follows the browser bars; the vh
+   line is the fallback for browsers without dvh), the screen is the one scroller inside it, and the control panel is
+   a slim strip under the screen. The screen's glow background and inset vignette shadow stay put while its content
+   scrolls; the scanlines and the vignette overlay move to the bezel, over the glass, so they stay put too. */
 @media (max-width: 760px) {
-  body { padding: 16px 16px 28px; }
-  .monitor { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 14px 14px 32px; border-radius: 18px; }
+  html, body { height: 100%; overflow: hidden; }
+  body { min-height: 0; padding: 8px; }
+  .monitor {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 16px);
+    height: calc(100dvh - 16px);
+    gap: 8px;
+    padding: 10px 10px 12px;
+    border-radius: 18px;
+  }
   .monitor::before { inset: 6px; border-radius: 14px; }
-  .bezel { padding: 8px; border-radius: 12px; }
-  .screen { min-height: 0; padding: 16px 14px 20px; border-radius: 9px; }
-  .panel, .panel-deco { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 12px 16px; padding: 0; }
-  .knob { width: 34px; height: 34px; }
-  .knob::after { top: 4px; height: 10px; }
+  .bezel { flex: 1 1 auto; min-height: 0; display: flex; padding: 7px; border-radius: 12px; }
+  .screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+    padding: 16px 14px 20px;
+    border-radius: 9px;
+  }
+  /* The glass effects: drawn on the bezel at its padding (7 px) with the screen's radius (9 px), above the screen. */
+  .screen::before, .screen::after { display: none; }
+  .bezel::before, .bezel::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    z-index: 3;
+    border-radius: 9px;
+    pointer-events: none;
+  }
+  .bezel::before { background: radial-gradient(ellipse at center, transparent 58%, var(--vignette) 100%); }
+  .bezel::after { background: repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 3px); }
+  /* The panel: one slim strip (lights, DAY MODE, small knobs); it may wrap on the narrowest phones. */
+  .panel { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; padding: 0; }
+  .panel-deco { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
+  .knob { width: 26px; height: 26px; }
+  .knob::after { top: 3px; height: 8px; }
   .theme-toggle { width: auto; padding: 6px 10px; }
   .theme-toggle::before { display: inline-block; margin: 0 6px 0 0; vertical-align: 0; }
-  .case-label { left: 22px; bottom: 11px; }
+  .slot, .case-label { display: none; }
   .tabs .path { flex-basis: 100%; }
   .tabs a { flex: 1 1 auto; border-left: 0; border-top: 1px solid var(--line); }
   .tabs a + a { border-left: 1px solid var(--line); }
@@ -584,7 +622,6 @@ q { color: var(--text-soft); }
   .wordmark { letter-spacing: 0.08em; font-size: 12px; }
   .mod-detail { padding: 0 12px 14px; }
   .mod-detail::before { margin: 0 -12px 12px; }
-  .slot { display: none; }
   .ui { white-space: normal; }
   .problems dd, .keys dd { margin-left: 0; }
 }
@@ -592,7 +629,7 @@ q { color: var(--text-soft); }
 /* ---------- Windows high contrast and other forced colours ---------- */
 @media (forced-colors: active) {
   .scope-icon, .cursor { forced-color-adjust: none; background-color: CanvasText; }
-  .screen::before, .screen::after, .static, .monitor::before { display: none; }
+  .screen::before, .screen::after, .bezel::before, .bezel::after, .static, .monitor::before { display: none; }
   .mod::before { border-color: CanvasText; }
   .tabs a[aria-current="page"], .tabs a[aria-current="true"] { text-decoration: underline; }
   .boot-rest { color: Canvas; }
