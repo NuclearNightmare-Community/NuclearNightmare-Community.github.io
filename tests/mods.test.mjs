@@ -209,3 +209,22 @@ test('a package whose id has a lone surrogate is skipped; the rest of the list r
   assert.deepEqual(textsOf($('mod-list'), 'mod-name'), ['Map Markers']);
   assert.deepEqual(textsOf($('notes'), 'note'), ["1 catalog entry couldn't be read and was skipped."]);
 });
+
+test('the prompt path names the mod on its page (canonical id, as text); the list and unknown ids keep the page path', async () => {
+  const B = String.fromCharCode(92);
+  const listPath = `C:${B}FACILITY${B}MODS> dir`;
+  for (const [q, want] of [
+    ['?id=NuclearNightmare-Community.MARKERS', `C:${B}FACILITY${B}MODS> type nuclearnightmare-community.markers`],
+    ['', listPath],
+    ['?id=%3Cb%3Ex', listPath],
+  ]) {
+    const doc = modsPage();
+    const prompt = doc.createElement('span');
+    prompt.setAttribute('id', 'prompt');
+    prompt.textContent = listPath;
+    doc.body.appendChild(prompt);
+    await start({ doc, fetch: fakeFetch(toOrg(dist('ok-schema2'))), location: { search: q }, now: () => 0 });
+    assert.equal(prompt.textContent, want, q);
+    assert.equal(prompt.children.length, 0);
+  }
+});

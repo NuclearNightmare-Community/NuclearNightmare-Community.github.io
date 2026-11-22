@@ -5,6 +5,8 @@ import { renderDetail, renderList, renderMessage, renderNotes } from './render.j
 
 export const CATALOG_URL = '/catalog/index.json';
 export const TIMEOUT_MS = 15000;
+// The tab bar's prompt path on a mod's page (the list page's path is in mods/index.html).
+export const PROMPT_DETAIL = 'C:\\FACILITY\\MODS> type ';
 
 class TooLarge extends Error {}
 
@@ -135,6 +137,8 @@ export async function start({ doc, fetch: fetchFn, location, now, timeoutMs = TI
       const nowMs = typeof now === 'function' ? now() : undefined;
       renderDetail(doc, ui.detail, mod, catalogAge(result.issued, nowMs));
       if (typeof doc.title === 'string') doc.title = `${mod.displayName} · Nuclear Nightmare community mods`;
+      const prompt = doc.getElementById('prompt');
+      if (prompt) prompt.textContent = `${PROMPT_DETAIL}${mod.id}`;
       return { mode, kind: 'detail' };
     }
 
