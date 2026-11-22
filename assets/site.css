@@ -564,7 +564,7 @@ q { color: var(--text-soft); }
    line is the fallback for browsers without dvh), the screen is the one scroller inside it, and the control panel is
    a slim strip under the screen. The screen's glow background and inset vignette shadow stay put while its content
    scrolls; the scanlines and the vignette overlay move to the bezel, over the glass, so they stay put too. */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
   html, body { height: 100%; overflow: hidden; }
   body { min-height: 0; padding: 8px; }
   .monitor {
