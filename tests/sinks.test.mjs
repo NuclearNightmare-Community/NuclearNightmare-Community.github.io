@@ -35,7 +35,8 @@ test('render.js sets only allowlisted attributes', () => {
   // The one src: the icon URL catalog.js built (iconUrl), set with setAttribute (a `.src =` is banned above).
   assert.deepEqual([...src.matchAll(/setAttribute\(\s*'src',\s*([^)]*)\)/g)].map((m) => m[1]), ['src']);
   assert.ok(/const src = mod\.newest\?\.icon;/.test(src));
-  assert.equal((src.match(/createElement\(|el\(doc, 'img'/g) ?? []).filter((m) => m.includes('img')).length, 1);
+  // Exactly one image built, by either route (createElement('img') or the el helper).
+  assert.equal((src.match(/createElement\(\s*['"`]img['"`]|el\(\s*doc,\s*['"`]img['"`]/g) ?? []).length, 1);
 });
 
 test('terminal.js sets only its own attributes and builds no markup', () => {
