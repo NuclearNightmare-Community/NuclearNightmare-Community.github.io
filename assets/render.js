@@ -1,5 +1,6 @@
 // DOM building for the mods page. Text from the index goes only through textContent; attributes are only
-// href/class/aria-*, with values from catalog.js builders or the constants here.
+// href/class/aria-*, plus src/alt/width/height/loading/decoding/referrerpolicy on the icon's <img>, with values from
+// catalog.js builders (src only from iconUrl) or the constants here.
 import { SCOPES } from './catalog.js';
 
 // The scope icon's class names, one per fixed SCOPES key. site.css draws each as a CSS mask in currentColor.
@@ -46,6 +47,42 @@ function scopeLine(doc, key) {
   return p;
 }
 
+// The mod's tile: the first code point of its display name, uppercased, and over it the newest version's icon once
+// that has loaded (iconUrl, a checked release asset). Decorative: the name is next to it. A failed load removes the
+// image, so the letter shows. 64x64 in site.css whatever the image's own size.
+function iconTile(doc, mod) {
+  const tile = el(doc, 'span', 'icon-tile');
+  tile.setAttribute('aria-hidden', 'true');
+  const letter = el(doc, 'span', 'icon-letter', (Array.from(mod.displayName)[0] ?? '?').toUpperCase());
+  tile.appendChild(letter);
+  const src = mod.newest?.icon;
+  if (src) {
+    const img = el(doc, 'img', 'icon-img');
+    img.setAttribute('alt', '');
+    img.setAttribute('width', '64');
+    img.setAttribute('height', '64');
+    img.setAttribute('loading', 'lazy');
+    img.setAttribute('decoding', 'async');
+    img.setAttribute('referrerpolicy', 'no-referrer');
+    img.addEventListener('load', () => tile.setAttribute('class', 'icon-tile loaded'));
+    img.addEventListener('error', () => {
+      tile.setAttribute('class', 'icon-tile');
+      tile.replaceChildren(letter);
+    });
+    img.setAttribute('src', src);
+    tile.appendChild(img);
+  }
+  return tile;
+}
+
+// The tile and the name heading side by side.
+function head(doc, mod, heading) {
+  const div = el(doc, 'div', 'mod-head');
+  div.appendChild(iconTile(doc, mod));
+  div.appendChild(heading);
+  return div;
+}
+
 function categoryList(doc, mod) {
   const ul = el(doc, 'ul', 'categories');
   ul.setAttribute('aria-label', 'Categories');
@@ -64,15 +101,15 @@ function downloadCell(doc, v, label) {
   return el(doc, 'span', 'no-download', 'No download available');
 }
 
-// One row per mod: display name (linking to its page), description, categories, scope, newest version, game
-// version and build, download and source links.
+// One row per mod: icon tile and display name (linking to its page), description, categories, scope, newest version,
+// game version and build, download and source links.
 export function renderList(doc, view, mods) {
   const ul = el(doc, 'ul', 'mod-list');
   for (const mod of mods) {
     const li = el(doc, 'li', 'mod');
     const h = el(doc, 'h2', 'mod-name');
     h.appendChild(link(doc, detailHref(mod), mod.displayName));
-    li.appendChild(h);
+    li.appendChild(head(doc, mod, h));
     if (mod.description) li.appendChild(el(doc, 'p', 'description', mod.description));
     if (mod.categories.length) li.appendChild(categoryList(doc, mod));
     const v = mod.newest;
@@ -94,7 +131,7 @@ export function renderList(doc, view, mods) {
 export function renderDetail(doc, view, mod, updated) {
   const article = el(doc, 'article', 'mod-detail');
   article.appendChild(link(doc, './', '← All mods', 'back'));
-  article.appendChild(el(doc, 'h1', 'mod-name', mod.displayName));
+  article.appendChild(head(doc, mod, el(doc, 'h1', 'mod-name', mod.displayName)));
   article.appendChild(el(doc, 'p', 'mod-id', mod.id));
   if (mod.description) article.appendChild(el(doc, 'p', 'description', mod.description));
   if (mod.categories.length) article.appendChild(categoryList(doc, mod));

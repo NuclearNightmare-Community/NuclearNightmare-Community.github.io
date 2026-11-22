@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CATEGORIES, MAX_MODS, MAX_VERSIONS, SCOPES, SCOPE_KEYS, catalogAge, cleanText, downloadUrl, findMod, parseIndex,
-  releaseUrl, repoUrl, search,
+  CATEGORIES, ICON_MAX_BYTES, MAX_MODS, MAX_VERSIONS, SCOPES, SCOPE_KEYS, catalogAge, cleanText, downloadUrl, findMod,
+  iconUrl, parseIndex, releaseUrl, repoUrl, search,
 } from '../assets/catalog.js';
 import { dist, distNames, schema2, toOrg, vocab } from './helpers.mjs';
 
@@ -383,4 +383,73 @@ test('cleanText: a pre-sliced string keeps its ellipsis and never ends in half a
   assert.equal(out, 'b…');
   assert.ok(!/[\uD800-\uDFFF]/.test(out));
   assert.equal(Array.from(cleanText('\u{1F600}'.repeat(100000), 64)).length, 64);
+});
+
+// spec-mod-manager-v2 story 10: the icon, per version; the site shows the newest version's.
+const ICON_URL = 'https://github.com/NuclearNightmare-Community/markers/releases/download/v0.1.0/markers-0.1.0-icon.png';
+const SHA = 'ab'.repeat(32);
+const iconVer = (icon, version = '0.1.0') => ({ version, url: ORG_URL, icon });
+
+test('iconUrl accepts only a checked icon object whose url is a .png release asset of the package repo under the org', () => {
+  assert.equal(ICON_MAX_BYTES, 262144);
+  assert.equal(iconUrl(pkg, iconVer({ url: ICON_URL, sha256: SHA, size: 1 })), ICON_URL);
+  assert.equal(iconUrl(pkg, iconVer({ url: ICON_URL, sha256: SHA.toUpperCase(), size: 262144, extra: 'ignored' })), ICON_URL);
+  const upper = ICON_URL.replace('-icon.png', '-icon.PNG');
+  assert.equal(iconUrl(pkg, iconVer({ url: upper, sha256: SHA, size: 5 })), upper);
+  const bad = {
+    'no icon': undefined,
+    'a string': ICON_URL,
+    'an array': [ICON_URL],
+    null: null,
+    'no url': { sha256: SHA, size: 5 },
+    'no sha256': { url: ICON_URL, size: 5 },
+    'short sha256': { url: ICON_URL, sha256: 'abc', size: 5 },
+    'sha256 not hex': { url: ICON_URL, sha256: 'g'.repeat(64), size: 5 },
+    'no size': { url: ICON_URL, sha256: SHA },
+    'size 0': { url: ICON_URL, sha256: SHA, size: 0 },
+    'size over': { url: ICON_URL, sha256: SHA, size: 262145 },
+    'size 1.5': { url: ICON_URL, sha256: SHA, size: 1.5 },
+    'size string': { url: ICON_URL, sha256: SHA, size: '5' },
+    jpg: { url: ICON_URL.replace('.png', '.jpg'), sha256: SHA, size: 5 },
+    'other repo': { url: ICON_URL.replace('/markers/', '/other/'), sha256: SHA, size: 5 },
+    'other owner': { url: ICON_URL.replace('NuclearNightmare-Community', 'someone'), sha256: SHA, size: 5 },
+    'wrong tag': { url: ICON_URL.replace('/v0.1.0/', '/v0.0.9/'), sha256: SHA, size: 5 },
+    'other host': { url: ICON_URL.replace('github.com', 'example.com'), sha256: SHA, size: 5 },
+    http: { url: ICON_URL.replace('https:', 'http:'), sha256: SHA, size: 5 },
+    query: { url: `${ICON_URL}?x=1`, sha256: SHA, size: 5 },
+    fragment: { url: `${ICON_URL}#x`, sha256: SHA, size: 5 },
+    'percent escape': { url: ICON_URL.replace('icon', 'ic%6Fn'), sha256: SHA, size: 5 },
+    userinfo: { url: ICON_URL.replace('https://', 'https://a@'), sha256: SHA, size: 5 },
+    'javascript url': { url: 'javascript:alert(1)//.png', sha256: SHA, size: 5 },
+    'data url': { url: 'data:image/png;base64,AAAA', sha256: SHA, size: 5 },
+    'a number': { url: 5, sha256: SHA, size: 5 },
+  };
+  for (const [k, icon] of Object.entries(bad)) assert.equal(iconUrl(pkg, iconVer(icon)), null, k);
+  assert.equal(iconUrl({ repo: 'someone/markers' }, iconVer({ url: ICON_URL, sha256: SHA, size: 5 })), null, 'package outside the org');
+  assert.equal(iconUrl(pkg, null), null);
+  assert.equal(iconUrl(null, iconVer({ url: ICON_URL, sha256: SHA, size: 5 })), null);
+  const getter = iconVer({ get url() { throw new Error('x'); }, sha256: SHA, size: 5 });
+  assert.equal(iconUrl(pkg, getter), null, 'never throws');
+});
+
+test('the icon fixtures: ok-icon gives the newest version an icon in the org namespace; the bad ones none', () => {
+  const ok = parseIndex(toOrg(dist('ok-icon')));
+  assert.equal(ok.ok, true);
+  assert.equal(ok.mods[0].newest.icon, ICON_URL);
+  assert.equal(parseIndex(dist('ok-icon')).mods[0].newest.icon, null, 'outside the org: no icon');
+  assert.equal(parseIndex(toOrg(dist('ok-schema2'))).mods[0].newest.icon, null, 'no icon field');
+  for (const name of distNames.filter((n) => /^(invalid|url)-icon-/.test(n))) {
+    const r = parseIndex(toOrg(dist(name)));
+    assert.equal(r.ok, true, name);
+    assert.equal(r.mods[0].newest.icon, null, name);
+  }
+});
+
+test('the newest version (versions[0]) carries the icon shown; an older one keeps its own', () => {
+  const base = schema2().packages[0];
+  const v0 = base.versions[0];
+  const v2 = { ...v0, version: '0.2.0', url: ORG_URL.replaceAll('0.1.0', '0.2.0') };
+  const r = parseIndex(withPackages([{ ...base, versions: [v2, { ...v0, icon: { url: ICON_URL, sha256: SHA, size: 9 } }] }]));
+  assert.equal(r.mods[0].newest.icon, null);
+  assert.equal(r.mods[0].versions[1].icon, ICON_URL);
 });

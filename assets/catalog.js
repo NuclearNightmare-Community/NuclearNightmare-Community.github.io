@@ -2,6 +2,9 @@
 // Pure: no DOM, no network. Every trust decision the site makes lives here, so it can be tested on its own.
 // Format: spec-distribution-v0/index-format.md (schema 1 and 2). The page is not a trust gate (the manager is):
 // it skips or truncates bad entries instead of refusing the whole index, and never claims to verify signatures.
+// A mod's icon (spec-mod-manager-v2 story 10) isn't verified either: browsers can't read GitHub release assets from
+// script (no CORS on the redirect), so its SHA-256 can't be checked here. The page shows it only through <img> (no
+// script context), from a URL that passes the same rule as a download; a blocked or failed load leaves the letter tile.
 
 export const ORG = 'NuclearNightmare-Community';
 export const MAX_BYTES = 4 * 1024 * 1024; // the format's response limit
@@ -9,6 +12,7 @@ export const MAX_MODS = 500;
 export const MAX_VERSIONS = 50;
 export const MAX_SCHEMA = 2;
 export const CAPS = Object.freeze({ name: 64, description: 280, id: 128, version: 32 });
+export const ICON_MAX_BYTES = 262144; // $ModIconMaxBytes in tools/release/modid.ps1
 
 // Scope keys ($ModScopes in tools/release/modid.ps1) plus 'unknown' for anything else. The icon is a site-owned
 // file chosen from this fixed key set, never from index text.
@@ -44,6 +48,8 @@ const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[
 const REPO = /^([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([A-Za-z0-9._-]{1,100})$/;
 const FILE = /^[A-Za-z0-9._-]{1,128}$/;
 const DOWNLOAD = /^https:\/\/github\.com\/([^/?#@:%\\]+)\/([^/?#@:%\\]+)\/releases\/download\/v([^/?#@:%\\]+)\/([^/?#@:%\\]+)$/;
+const SHA256 = /^[0-9a-fA-F]{64}$/;
+const PNG = /\.png$/i;
 // C0 and C1 controls, DEL, and the bidi controls (U+200E/F, U+202A-202E, U+2066-2069).
 const STRIP = /[\u0000-\u001F\u007F-\u009F‎‏‪-‮⁦-⁩]/g;
 // A lone (unpaired) surrogate: the string isn't well-formed UTF-16.
@@ -91,14 +97,13 @@ export function releaseUrl(repo, version) {
   return parseRepo(repo) && isSemver(version) ? `https://github.com/${repo}/releases/tag/v${version}` : null;
 }
 
-// The download link for one version, or null. Only a release asset of the package's own repo under the org, tagged
-// v<version>, with a plain file name and nothing else (no userinfo, port, query, fragment or %-escape).
-export function downloadUrl(pkg, ver) {
+// `raw` when it is a release asset of the package's own repo under the org, tagged v<version> (the version's), with a
+// plain file name and nothing else (no userinfo, port, query, fragment or %-escape); else null.
+function releaseAsset(pkg, ver, raw) {
   try {
     if (!isObject(pkg) || !isObject(ver)) return null;
     const repo = parseRepo(own(pkg, 'repo'));
     const version = own(ver, 'version');
-    const raw = own(ver, 'url');
     if (!repo || repo.owner.toLowerCase() !== ORG.toLowerCase() || !isSemver(version)) return null;
     if (typeof raw !== 'string' || raw.length > 2048) return null;
     const m = DOWNLOAD.exec(raw);
@@ -110,6 +115,29 @@ export function downloadUrl(pkg, ver) {
     if (u.protocol !== 'https:' || u.hostname !== 'github.com' || u.username || u.password || u.port || u.search || u.hash) return null;
     const rebuilt = `https://github.com/${owner}/${name}/releases/download/v${version}/${file}`;
     return u.pathname === `/${owner}/${name}/releases/download/v${version}/${file}` && u.href === rebuilt ? rebuilt : null;
+  } catch {
+    return null;
+  }
+}
+
+// The download link for one version (its url), or null: releaseAsset's rule.
+export function downloadUrl(pkg, ver) {
+  return isObject(ver) ? releaseAsset(pkg, ver, own(ver, 'url')) : null;
+}
+
+// The icon URL for one version, or null: an `icon` object with an integer size of 1 to ICON_MAX_BYTES and a 64-hex
+// sha256, whose url passes releaseAsset's rule with a file ending .png (any case). The hash isn't checked (see top).
+export function iconUrl(pkg, ver) {
+  try {
+    if (!isObject(ver)) return null;
+    const icon = own(ver, 'icon');
+    if (!isObject(icon)) return null;
+    const size = own(icon, 'size');
+    const sha = own(icon, 'sha256');
+    if (!Number.isInteger(size) || size < 1 || size > ICON_MAX_BYTES) return null;
+    if (typeof sha !== 'string' || !SHA256.test(sha)) return null;
+    const url = releaseAsset(pkg, ver, own(icon, 'url'));
+    return url && PNG.test(url) ? url : null;
   } catch {
     return null;
   }
@@ -146,6 +174,7 @@ function viewVersion(pkg, ver) {
     gameBuild: cleanText(own(game, 'build'), CAPS.version),
     published: isoDay(own(ver, 'published')),
     download: downloadUrl(pkg, ver),
+    icon: iconUrl(pkg, ver),
     releaseNotes: releaseUrl(own(pkg, 'repo'), version),
   };
 }

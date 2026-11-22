@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { SCOPES, parseIndex } from '../assets/catalog.js';
 import { MESSAGES, renderDetail, renderList, renderMessage, renderNotes } from '../assets/render.js';
 import { FakeDocument, serialize } from './fakedom.mjs';
-import { ROOT, assertSafeTree, dist, distNames, linksOf, schema2, textsOf, toOrg } from './helpers.mjs';
+import { ROOT, assertSafeTree, dist, distNames, iconSrcAllowed, linksOf, schema2, textsOf, toOrg } from './helpers.mjs';
 
 const fresh = () => {
   const doc = new FakeDocument();
@@ -203,4 +203,89 @@ test("site.css's phone labels for the version table match renderDetail's columns
   // The CSS uppercases the labels; "Notes" is the short form of "Release notes".
   const short = { 'release notes': 'notes' };
   assert.deepEqual(labels.map(([, t]) => t.toLowerCase()), heads.map((h) => short[h.toLowerCase()] ?? h.toLowerCase()));
+});
+
+// spec-mod-manager-v2 story 10: the icon tile.
+const ICON_URL = 'https://github.com/NuclearNightmare-Community/markers/releases/download/v0.1.0/markers-0.1.0-icon.png';
+const tilesOf = (view) => [...view.walk()].filter((e) => /^icon-tile( loaded)?$/.test(e.getAttribute('class') ?? ''));
+const render = (page, mods) => {
+  const { doc, view } = fresh();
+  if (page === 'list') renderList(doc, view, mods);
+  else renderDetail(doc, view, mods[0], '2026-10-01');
+  return view;
+};
+
+test('icon tile: a valid icon gives an img over the letter, shown only after load, removed on error (list and detail)', () => {
+  const mods = parseIndex(toOrg(dist('ok-icon'))).mods;
+  for (const page of ['list', 'detail']) {
+    const view = render(page, mods);
+    assertSafeTree(view);
+    const [tile] = tilesOf(view);
+    assert.equal(tile.getAttribute('class'), 'icon-tile', `${page}: not loaded yet`);
+    assert.equal(tile.getAttribute('aria-hidden'), 'true');
+    assert.equal(tile.parentNode.getAttribute('class'), 'mod-head');
+    assert.equal(tile.parentNode.children[1].getAttribute('class'), 'mod-name', `${page}: the tile sits before the name`);
+    assert.equal(textsOf(tile, 'icon-letter')[0], 'M');
+    const img = tile.children.find((e) => e.tagName === 'img');
+    assert.ok(img, page);
+    assert.equal(img.getAttribute('src'), ICON_URL);
+    assert.equal(img.getAttribute('alt'), '');
+    assert.equal(img.getAttribute('width'), '64');
+    assert.equal(img.getAttribute('height'), '64');
+    assert.ok(iconSrcAllowed(img.getAttribute('src')));
+    img.dispatch('load');
+    assert.equal(tile.getAttribute('class'), 'icon-tile loaded', `${page}: shown after load`);
+    assertSafeTree(view);
+    img.dispatch('error');
+    assert.equal(tile.getAttribute('class'), 'icon-tile', `${page}: hidden again on error`);
+    assert.deepEqual(tile.children.map((e) => e.getAttribute('class')), ['icon-letter'], `${page}: only the letter after an error`);
+    assertSafeTree(view);
+  }
+  const view = render('list', mods);
+  const [tile] = tilesOf(view);
+  tile.children.find((e) => e.tagName === 'img').dispatch('error');
+  assert.equal(tile.getAttribute('class'), 'icon-tile', 'an error before any load leaves the tile');
+  assert.equal(tile.children.length, 1);
+});
+
+test('icon tile: no icon, a bad icon or one outside the org gives the letter only', () => {
+  const variants = [
+    parseIndex(toOrg(dist('ok-schema2'))).mods,
+    parseIndex(dist('ok-icon')).mods,
+    ...distNames.filter((n) => /^(invalid|url)-icon-/.test(n)).map((n) => parseIndex(toOrg(dist(n))).mods),
+  ];
+  for (const mods of variants) {
+    for (const page of ['list', 'detail']) {
+      const view = render(page, mods);
+      assertSafeTree(view);
+      const tiles = tilesOf(view);
+      assert.equal(tiles.length, 1);
+      assert.deepEqual(tiles[0].children.map((e) => e.getAttribute('class')), ['icon-letter']);
+      assert.ok(![...view.walk()].some((e) => e.tagName === 'img' || e.hasAttribute('src')));
+    }
+  }
+});
+
+test('icon tile letter: the first code point of the display name, uppercased, as text', () => {
+  const base = schema2().packages[0];
+  const cases = [['map markers', 'M'], ['éclair', 'É'], ['\u{1F600} smile', '\u{1F600}'], ['<b>x</b>', '<'], ['9 lives', '9']];
+  for (const [name, want] of cases) {
+    const mods = parseIndex(withPackages([{ ...base, displayName: name }])).mods;
+    const view = render('list', mods);
+    assertSafeTree(view);
+    const letter = [...view.walk()].find((e) => e.getAttribute('class') === 'icon-letter');
+    assert.equal(letter.textContent, want, name);
+    assert.equal(letter.children.length, 0, name);
+  }
+});
+
+test('site.css: the tile is a fixed 64x64 box, the image hidden until loaded', () => {
+  const css = readFileSync(join(ROOT, 'assets', 'site.css'), 'utf8');
+  const rule = (sel) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  const tile = rule('.icon-tile');
+  assert.ok(/width:\s*64px/.test(tile) && /height:\s*64px/.test(tile) && /flex:\s*none/.test(tile) && /overflow:\s*hidden/.test(tile));
+  const img = rule('.icon-img');
+  assert.ok(/width:\s*64px/.test(img) && /height:\s*64px/.test(img) && /opacity:\s*0/.test(img));
+  assert.ok(/opacity:\s*1/.test(rule('.icon-tile.loaded .icon-img')));
+  assert.ok(/visibility:\s*hidden/.test(rule('.icon-tile.loaded .icon-letter')));
 });
