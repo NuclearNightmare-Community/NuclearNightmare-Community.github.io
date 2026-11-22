@@ -28,29 +28,80 @@
       </header>
       <main id="content" tabindex="-1">
         <h1>Install guide</h1>
-        <p>The install guide is coming soon. It will walk through the base pack and installer, adding and removing mods, and common problems.</p>
+        <p>One download sets everything up: <code>Install-NNMods.exe</code> carries UE4SS, Nucleus and the Mod Manager. After that you add, update and remove mods in the game. Windows only. Before you start, you can read <a href="safety/">how downloads stay safe</a>.</p>
         <ol class="walkthrough">
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide base-pack</p>
-            <h2>The base pack and the installer</h2>
-            <p class="pending"><strong>Pending.</strong> This part of the guide isn't written yet.</p>
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide download</p>
+            <h2>Download the installer</h2>
+            <p><a class="btn solid" href="https://github.com/NuclearNightmare-Community/base/releases/latest/download/Install-NNMods.exe">Download the installer</a></p>
+            <p>This is the newest <code>Install-NNMods.exe</code>. It is the one file you need: it carries UE4SS, Nucleus (the shared core the mods are built on) and the Mod Manager inside. It's free and open source.</p>
+            <p>The <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a> names the game version it is made for and shows the file's SHA-256.</p>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide run</p>
+            <h2>Run the installer</h2>
+            <ol class="step-list">
+              <li>Close the game.</li>
+              <li>Double-click <code>Install-NNMods.exe</code> (in your Downloads folder, or wherever you saved it).</li>
+              <li>Windows warns first, because the installer isn't code-signed (signing costs money). If it says <q>Windows protected your PC</q>, click <span class="ui">More info</span>, then <span class="ui">Run anyway</span>. If it says <q>Open File - Security Warning</q> (<q>The publisher could not be verified</q>), click <span class="ui">Run</span>.</li>
+              <li>A window titled <q>Nuclear Nightmare mods installer</q> opens. It finds the game through Steam. If it can't, it asks you to choose the game folder: the one that holds <code>NuclearNightmare\</code> (in Steam: right-click the game &gt; Manage &gt; Browse local files).</li>
+              <li>It asks <q>Install UE4SS, Nucleus and Mod Manager into &lt;game folder&gt;?</q> Click <span class="ui">Yes</span>. (<span class="ui">No</span> lets you choose another folder, or stops with <q>Nothing was changed.</q>)</li>
+              <li>It shows each step and every line it writes, and ends with <q>Done. Start the game from Steam.</q> Click <span class="ui">Close</span>.</li>
+            </ol>
+            <p class="note">The installer never starts the game and never downloads anything: everything it installs is inside the file you downloaded.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide add</p>
-            <h2>Adding a mod</h2>
-            <p class="pending"><strong>Pending.</strong> This part of the guide isn't written yet.</p>
+            <h2>Add a mod</h2>
+            <ol class="step-list">
+              <li>Start the game from Steam as usual.</li>
+              <li>On the title screen, choose <span class="ui">MANAGE MODS</span>, then the <span class="ui">BROWSE</span> tab. It lists the mods in the community catalog; you can search and filter them.</li>
+              <li>Pick a mod and press <span class="ui">INSTALL</span>, then <span class="ui">INSTALL</span> again in the window that asks <q>INSTALL &lt;mod&gt; &lt;version&gt;?</q> Mods it needs are listed there under <q>ALSO INSTALLS:</q> and installed with it.</li>
+              <li>The Mod Manager downloads the mod and checks it against the signed catalog. Then it shows <q>CHANGES APPLY AFTER A RESTART.</q></li>
+              <li>Press <span class="ui">RESTART NOW</span>: the game closes and Steam starts it again, with the mod. If there is no <span class="ui">RESTART NOW</span>, press <span class="ui">QUIT GAME</span> and start the game again yourself.</li>
+            </ol>
+            <p>The <a href="../mods/">mod list</a> on this site shows the same catalog, with what each mod does and who needs it.</p>
+          </li>
+          <li class="step">
+            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide update</p>
+            <h2>Update</h2>
+            <ul class="step-list">
+              <li><strong>Mods:</strong> <span class="ui">MANAGE MODS</span> &gt; <span class="ui">UPDATES</span> &gt; <span class="ui">UPDATE</span> on the mod &gt; <span class="ui">RESTART NOW</span>.</li>
+              <li><strong>UE4SS, Nucleus and the Mod Manager:</strong> close the game, download the newest installer (the same button as above) and run it. As the game already has mods from it, it offers <span class="ui">Update</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>: choose <span class="ui">Update</span>.</li>
+              <li><strong>After a game update:</strong> mods may not work until a release made for the new game version comes out. Wait for it, then update.</li>
+            </ul>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide remove</p>
-            <h2>Uninstalling</h2>
-            <p class="pending"><strong>Pending.</strong> This part of the guide isn't written yet.</p>
+            <h2>Uninstall</h2>
+            <ul class="step-list">
+              <li><strong>One mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. A mod that another installed mod needs can't be uninstalled while that one is installed.</li>
+              <li><strong>Everything:</strong> close the game and run <code>Install-NNMods.exe</code> again. It offers <span class="ui">Update</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>: choose <span class="ui">Uninstall</span>. It ends with <q>Uninstalled.</q></li>
+            </ul>
+            <p>The uninstall puts back whatever the installer moved aside (for example another UE4SS it found). Files it didn't write, such as mods added later and UE4SS's logs, aren't deleted: they move into a folder <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide help</p>
             <h2>Common problems</h2>
-            <p class="pending"><strong>Pending.</strong> This part of the guide isn't written yet.</p>
+            <dl class="problems">
+              <dt>It stops with <q>unexpected failure: Access to the path ... is denied</q></dt>
+              <dd>Windows didn't let it write to the game folder. Close the window, right-click <code>Install-NNMods.exe</code> and choose <span class="ui">Run as administrator</span>.</dd>
+              <dt>Another UE4SS or mod loader is already installed</dt>
+              <dd>The mods need exactly the UE4SS the installer brings. It asks before moving the other one into a backup folder, <code>ue4ss-backup-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. Answer <span class="ui">Yes</span> to go on (<span class="ui">No</span> changes nothing). Uninstalling puts the old one back.</dd>
+              <dt>It says <q>the game is running</q></dt>
+              <dd>Close the game, then run the installer again.</dd>
+              <dt>It says the game's files are <q>in use by another program</q></dt>
+              <dd>Steam is probably updating or verifying the game, or antivirus is scanning it. Wait until that has finished, then run the installer again.</dd>
+              <dt>Antivirus flags the installer</dt>
+              <dd>That happens by mistake to small programs that aren't code-signed. Check its SHA-256 first (see <a href="safety/">how downloads stay safe</a>). Or use the plain-text script instead: the release page also has the base pack zip, <code>base-&lt;version&gt;.zip</code>, whose <code>README.txt</code> (section 1) explains how to run the <code>Install-NNMods.ps1</code> inside it.</dd>
+              <dt><q>The installer stopped unexpectedly.</q></dt>
+              <dd>Click <span class="ui">Open log folder</span>: it opens <code>%LOCALAPPDATA%\nn-mods-installer\</code>, which holds <code>installer.log</code>, the log of the last run. Report the problem, with that log, under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>.</dd>
+              <dt>No <span class="ui">MANAGE MODS</span> on the title screen</dt>
+              <dd>The mods aren't installed, or UE4SS is switched off. Close the game and run the installer again.</dd>
+            </dl>
           </li>
         </ol>
+        <p>Next: <a href="safety/">how downloads stay safe</a>, and how to check a download by hand.</p>
         <p><a href="../">Back to the home page</a></p>
       </main>
       <footer class="site-footer">

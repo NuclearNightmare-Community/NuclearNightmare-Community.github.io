@@ -15,7 +15,15 @@ the game's developers.
   icon's SHA-256: it shows the image only through `<img>`, and `mods/index.html`'s CSP allows images from
   `github.com` and `release-assets.githubusercontent.com` (the asset redirect host) for it. A blocked or failed load
   leaves the letter.
-- `install/`: the install guide, as a terminal walkthrough whose steps are still pending.
+- `index.html` also carries the "Download the installer" button: the latest `Install-NNMods.exe` from the
+  `base` repo's releases (`releases/latest/download/Install-NNMods.exe`; the asset name never changes, so no version
+  is written anywhere on the site).
+- `install/`: the install guide, a terminal walkthrough of the installer and the Mod Manager (download, run, add a
+  mod, update, uninstall, common problems). Words seen on screen are quoted exactly as the installer and the Mod
+  Manager show them.
+- `install/safety/`: how downloads stay safe: the signed catalog, hashes, revocations, checking a download by hand,
+  and the three trusted public keys. The keys come from `tests/fixtures/keys.json` (synced from the workspace's
+  `verify.ps1`); `tests/sinks.test.mjs` fails until the page shows exactly those keys.
 - `assets/`: plain CSS and JavaScript. `catalog.js` holds every trust decision (no DOM), `render.js` builds
   the DOM with `createElement` and `textContent` only, and `mods.js` fetches and wires the page (these three are ES
   modules). `site.css` is the whole look, `terminal.js` its small page script, `favicon.svg` our mark, and `scope/`
@@ -59,7 +67,7 @@ npm test            # or: node --test tests/*.test.mjs
 ```
 
 The tests use only Node's built-in test runner and a small fake DOM (`tests/fakedom.mjs`). Everything under
-`tests/fixtures/` is a synced copy of the catalog format's verifier fixtures and vocabulary, written by
+`tests/fixtures/` is a synced copy of the catalog format's verifier fixtures, vocabulary and trusted public keys, written by
 `tools/site/sync-fixtures.ps1` in the maintainers' workspace; don't edit it by hand. Hostile and over-long variants
 are built in the test code.
 
@@ -70,7 +78,7 @@ node tools/layout-check.mjs <out-folder> [--catalog <dir>] [--edge <msedge.exe>]
 ```
 
 Starts the preview server (by default with `tests/fixtures/dist/ok-schema2`) and drives headless Edge over the
-DevTools protocol. Each page (home, list, detail, unknown id, install) loads in both themes in an iframe 390 px wide
+DevTools protocol. Each page (home, list, detail, unknown id, install, safety) loads in both themes in an iframe 390 px wide
 (headless Edge won't lay a window out narrower than about 492 px) and 1280 px wide; it reports the frame's
 `scrollWidth` against its `clientWidth` and saves a full-height screenshot of each to `<out-folder>`. It also tabs
 through every page (the skip link must come first, every focused control must show a solid ring of 2 px or more),

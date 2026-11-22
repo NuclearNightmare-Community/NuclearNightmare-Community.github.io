@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, loadTerminal, vocab } from './helpers.mjs';
+import { FIXTURES, ROOT, loadTerminal, vocab } from './helpers.mjs';
 
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 // The mods page also loads the mods' icons: GitHub release assets and the host they redirect to (checked 2026-11-21).
 const CSP_MODS = CSP.replace("img-src 'self';", "img-src 'self' https://github.com https://release-assets.githubusercontent.com;");
-const CSP_OF = { 'index.html': CSP, 'mods/index.html': CSP_MODS, 'install/index.html': CSP };
-const PAGES = ['index.html', 'mods/index.html', 'install/index.html'];
+const CSP_OF = { 'index.html': CSP, 'mods/index.html': CSP_MODS, 'install/index.html': CSP, 'install/safety/index.html': CSP };
+const PAGES = ['index.html', 'mods/index.html', 'install/index.html', 'install/safety/index.html'];
 const NOTICE = 'A community-made project. Not affiliated with or endorsed by the developers of Nuclear Nightmare.';
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const scripts = readdirSync(join(ROOT, 'assets')).filter((f) => f.endsWith('.js'));
@@ -94,11 +94,13 @@ test('scope icons are our own plain SVGs, one per fixed key', () => {
   }
 });
 
-const UP = { 'index.html': '', 'mods/index.html': '../', 'install/index.html': '../' };
+const UP = { 'index.html': '', 'mods/index.html': '../', 'install/index.html': '../', 'install/safety/index.html': '../../' };
 const FEEDBACK = 'https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues';
 
 test('every page: favicon, terminal.js in <head>, the skip link first, the tab bar in order with aria-current', () => {
-  const current = { 'index.html': 'EXIT', 'mods/index.html': 'MODS', 'install/index.html': 'INSTALL' };
+  // The page itself is aria-current="page"; the safety page sits under INSTALL, so that tab marks the current section ("true").
+  const current = { 'index.html': 'EXIT', 'mods/index.html': 'MODS', 'install/index.html': 'INSTALL', 'install/safety/index.html': 'INSTALL' };
+  const currentValue = { 'install/safety/index.html': 'true' };
   for (const p of PAGES) {
     const html = read(p);
     const up = UP[p];
@@ -112,9 +114,9 @@ test('every page: favicon, terminal.js in <head>, the skip link first, the tab b
     assert.ok(body.includes('<main id="content" tabindex="-1">'), `${p}: skip target`);
     const nav = body.match(/<nav class="tabs" id="tabs" aria-label="Site">([\s\S]*?)<\/nav>/)[1];
     assert.ok(nav.includes('<span class="path" id="prompt" aria-hidden="true">'), `${p}: the prompt path is decorative`);
-    const tabs = [...nav.matchAll(/<a href="([^"]*)"( aria-current="page")?>([^<]*)<\/a>/g)].map((m) => ({ href: m[1], current: Boolean(m[2]), text: m[3] }));
+    const tabs = [...nav.matchAll(/<a href="([^"]*)"(?: aria-current="(page|true)")?>([^<]*)<\/a>/g)].map((m) => ({ href: m[1], current: m[2], text: m[3] }));
     assert.deepEqual(tabs.map((t) => t.text), ['MODS', 'INSTALL', 'FEEDBACK', 'EXIT'], `${p}: tab order`);
-    assert.deepEqual(tabs.filter((t) => t.current).map((t) => t.text), [current[p]], `${p}: aria-current`);
+    assert.deepEqual(tabs.filter((t) => t.current).map((t) => [t.text, t.current]), [[current[p], currentValue[p] ?? 'page']], `${p}: aria-current`);
     const resolve = (href) => new URL(href, `https://x.test/${p}`).href;
     assert.equal(resolve(tabs[0].href), 'https://x.test/mods/');
     assert.equal(resolve(tabs[1].href), 'https://x.test/install/');
@@ -139,12 +141,75 @@ test('the home page boot text is complete in the markup, decorative, and matches
   for (const p of PAGES.slice(1)) assert.ok(!read(p).includes('class="boot"'), `${p}: boot is home only`);
 });
 
-test('the install page is a walkthrough of pending steps, with no installer claims', () => {
+const EXE = 'https://github.com/NuclearNightmare-Community/base/releases/latest/download/Install-NNMods.exe';
+const RELEASE = 'https://github.com/NuclearNightmare-Community/base/releases/latest';
+// Visible text: tags dropped, the few entities the pages use decoded, whitespace collapsed.
+const text = (html) => html.replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+const main = (html) => html.match(/<main[^>]*>([\s\S]*)<\/main>/)[1];
+
+test('the home page leads with the installer download, then the guide and the mods', () => {
+  const html = read('index.html');
+  const links = [...html.match(/<ul class="home-links">([\s\S]*?)<\/ul>/)[1].matchAll(/<a class="([^"]*)" href="([^"]*)">([^<]*)<\/a>/g)]
+    .map((m) => ({ cls: m[1].split(' '), href: m[2], text: m[3] }));
+  assert.deepEqual(links.map((l) => [l.href, l.text]), [[EXE, 'Download the installer'], ['install/', 'Install guide'], ['mods/', 'Browse the mods']]);
+  assert.ok(links[0].cls.includes('btn') && links[0].cls.includes('solid'), 'the download is the solid button');
+  const lede = text(html.match(/<p class="lede">([\s\S]*?)<\/p>/)[1]);
+  for (const w of ['Install-NNMods.exe', 'UE4SS', 'Nucleus', 'Mod Manager', 'MANAGE MODS']) assert.ok(lede.includes(w), `lede: ${w}`);
+  assert.ok(/code-signed/.test(html) && html.includes('href="install/safety/"'), 'the not-signed note links the guide and the safety page');
+});
+
+test('the install guide walks through the release flow in order, quoting the screens exactly', () => {
   const html = read('install/index.html');
-  const steps = [...html.matchAll(/<li class="step">[\s\S]*?<h2>([^<]*)<\/h2>[\s\S]*?<\/li>/g)].map((m) => m[1]);
-  assert.deepEqual(steps, ['The base pack and the installer', 'Adding a mod', 'Uninstalling', 'Common problems']);
-  assert.equal((html.match(/class="pending"/g) ?? []).length, 4);
-  assert.ok(!/\.exe|download/i.test(html));
+  assert.ok(!/class="pending"/.test(html));
+  const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd"><span aria-hidden="true">C:\\FACILITY\\INSTALL&gt; <\/span>guide ([a-z-]+)<\/p>\s*<h2>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(steps, [
+    ['download', 'Download the installer'], ['run', 'Run the installer'], ['add', 'Add a mod'],
+    ['update', 'Update'], ['remove', 'Uninstall'], ['help', 'Common problems'],
+  ]);
+  assert.equal((html.match(/<li class="step">/g) ?? []).length, 6);
+  assert.ok(html.includes(`href="${EXE}"`) && html.includes(`href="${RELEASE}"`));
+  const t = text(main(html));
+  for (const phrase of [
+    'Install UE4SS, Nucleus and Mod Manager into', 'Done. Start the game from Steam.', 'Windows protected your PC', 'More info', 'Run anyway',
+    'Open File - Security Warning', 'MANAGE MODS', 'BROWSE', 'INSTALL', 'CHANGES APPLY AFTER A RESTART.', 'RESTART NOW', 'QUIT GAME',
+    'UPDATES', 'UPDATE', 'UNINSTALL', 'Uninstall', 'Uninstalled.', 'Run as administrator', 'ue4ss-backup-<date>\\', 'ue4ss-leftovers-<date>\\',
+    '%LOCALAPPDATA%\\nn-mods-installer\\', 'Open log folder', 'The installer stopped unexpectedly.',
+  ]) assert.ok(t.includes(phrase), `install guide: ${phrase}`);
+  // The add step's order: MANAGE MODS, BROWSE, INSTALL, RESTART NOW.
+  const add = text(html.match(/guide add<\/p>([\s\S]*?)<\/li>\s*<li class="step">/)[1]);
+  const at = ['MANAGE MODS', 'BROWSE', 'INSTALL', 'RESTART NOW'].map((w) => add.indexOf(w));
+  assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), `add step order ${at}`);
+  // Uninstall is by running the exe again, never by command line.
+  assert.ok(!/-Uninstall/.test(html));
+  assert.ok(html.includes('href="safety/"'));
+});
+
+test('the safety page explains the catalog, hashes and revocations, and shows every trusted key from verify.ps1', () => {
+  const html = read('install/safety/index.html');
+  const steps = [...html.matchAll(/<p class="step-cmd"><span aria-hidden="true">C:\\FACILITY\\INSTALL&gt; <\/span>verify ([a-z-]+)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(steps, ['catalog', 'download', 'revoked', 'site', 'by-hand', 'keys']);
+  assert.ok(html.includes('<span class="path" id="prompt" aria-hidden="true">C:\\FACILITY\\INSTALL&gt; verify</span>'));
+  const t = text(main(html));
+  for (const phrase of [
+    'Get-FileHash .\\Install-NNMods.exe -Algorithm SHA256', 'minisign -Vm index.json -P', 'minisign -Vm revoked.json -P',
+    'Signature and comment signature verified', 'REVOKED', 'UPDATE TO', 'UNINSTALL', 'checks no signatures', 'nuclearnightmare-community.base-installer',
+  ]) assert.ok(t.includes(phrase), `safety page: ${phrase}`);
+  assert.ok(html.includes('href="../../catalog/index.json"'), 'the catalog, same-origin');
+  assert.ok(html.includes('href="../"'), 'links back to the install guide');
+  const { keys } = JSON.parse(readFileSync(join(FIXTURES, 'keys.json'), 'utf8'));
+  assert.deepEqual(keys.map((k) => k.role), ['release', 'backup', 'revoke']);
+  const label = { release: 'Release key', backup: 'Backup release key', revoke: 'Revoke key' };
+  const listed = [...html.match(/<dl class="keys">([\s\S]*?)<\/dl>/)[1].matchAll(/<dt>([^<]*)<span class="key-name">([^<]*)<\/span><\/dt>\s*<dd><code>([^<]*)<\/code><\/dd>/g)]
+    .map((m) => ({ label: m[1].trim(), name: m[2], key: m[3] }));
+  assert.deepEqual(listed, keys.map((k) => ({ label: label[k.role], name: k.name, key: k.key })));
+  // The commands use the release and the revoke key.
+  assert.ok(t.includes(`minisign -Vm index.json -P ${keys[0].key}`) && t.includes(`minisign -Vm revoked.json -P ${keys[2].key}`));
+  // Every key-shaped string on the page is one of the trusted keys.
+  for (const m of html.matchAll(/\bRW[A-Za-z0-9+/]{40,}={0,2}/g)) assert.ok(keys.some((k) => k.key === m[0]), `unknown key ${m[0]}`);
+});
+
+test('no page hard-codes a version number', () => {
+  for (const p of PAGES) assert.ok(!/\b\d+\.\d+\.\d+\b/.test(text(read(p))), `${p}: version number`);
 });
 
 test('the favicon is our own plain SVG', () => {
@@ -156,6 +221,7 @@ test('the favicon is our own plain SVG', () => {
 test('the published files hold no font file and no image but our SVGs', () => {
   const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
   const files = ['index.html', ...walk('mods'), ...walk('install'), ...walk('assets')];
+  assert.ok(files.includes('install/safety/index.html'));
   for (const f of files) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
   assert.deepEqual(files.filter((f) => f.endsWith('.svg')).sort(), [
     'assets/favicon.svg', 'assets/scope/both.svg', 'assets/scope/client.svg', 'assets/scope/host-plus.svg', 'assets/scope/host.svg', 'assets/scope/unknown.svg',
