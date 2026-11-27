@@ -211,10 +211,9 @@ test('a package whose id has a lone surrogate is skipped; the rest of the list r
 });
 
 test('the prompt path names the mod on its page (canonical id, as text); the list and unknown ids keep the page path', async () => {
-  const B = String.fromCharCode(92);
-  const listPath = `C:${B}FACILITY${B}MODS> dir`;
+  const listPath = 'operator@facility:~/mods$ ls';
   for (const [q, want] of [
-    ['?id=NuclearNightmare-Community.MARKERS', `C:${B}FACILITY${B}MODS> type nuclearnightmare-community.markers`],
+    ['?id=NuclearNightmare-Community.MARKERS', 'operator@facility:~/mods$ cat nuclearnightmare-community.markers'],
     ['', listPath],
     ['?id=%3Cb%3Ex', listPath],
   ]) {

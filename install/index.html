@@ -19,7 +19,7 @@
       <header class="screen-head">
         <a class="wordmark" href="../"><span class="wm-mark" aria-hidden="true">NN</span><span class="wm-name">Nuclear Nightmare community mods</span></a>
         <nav class="tabs" id="tabs" aria-label="Site">
-          <span class="path" id="prompt" aria-hidden="true">C:\FACILITY\INSTALL&gt; guide</span>
+          <span class="path" id="prompt" aria-hidden="true">operator@facility:~/install$ guide</span>
           <a href="../mods/">MODS</a>
           <a href="./" aria-current="page">INSTALL</a>
           <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>
@@ -31,14 +31,14 @@
         <p>One download sets everything up: <code>Install-NNMods.exe</code> carries UE4SS, Nucleus and the Mod Manager. After that you add, update and remove mods in the game. Windows only. Before you start, you can read <a href="safety/">how downloads stay safe</a>.</p>
         <ol class="walkthrough">
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide download</p>
+            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide download</p>
             <h2>Download the installer</h2>
             <p><a class="btn solid" href="https://github.com/NuclearNightmare-Community/base/releases/latest/download/Install-NNMods.exe">Download the installer</a></p>
             <p>This is the newest <code>Install-NNMods.exe</code>. It is the one file you need: it carries UE4SS, Nucleus (the shared core the mods are built on) and the Mod Manager inside. It's free and open source.</p>
             <p>The <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a> shows the file's SHA-256. Each release is made for one game version: after a game update, wait for a new one (see Update below).</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide run</p>
+            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide run</p>
             <h2>Run the installer</h2>
             <ol class="step-list">
               <li>Close the game.</li>
@@ -51,7 +51,7 @@
             <p class="note">The installer never starts the game and never downloads anything: everything it installs is inside the file you downloaded.</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide add</p>
+            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide add</p>
             <h2>Add a mod</h2>
             <ol class="step-list">
               <li>Start the game from Steam as usual.</li>
@@ -63,7 +63,7 @@
             <p>The <a href="../mods/">mod list</a> on this site shows the same catalog, with what each mod does and who needs it.</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide update</p>
+            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide update</p>
             <h2>Update</h2>
             <ul class="step-list">
               <li><strong>Mods:</strong> <span class="ui">MANAGE MODS</span> &gt; <span class="ui">UPDATES</span> &gt; <span class="ui">UPDATE</span> on the mod &gt; <span class="ui">RESTART NOW</span>.</li>
@@ -72,7 +72,7 @@
             </ul>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide remove</p>
+            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide remove</p>
             <h2>Uninstall</h2>
             <ul class="step-list">
               <li><strong>One mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. A mod that another installed mod needs can't be uninstalled while that one is installed.</li>
@@ -81,7 +81,7 @@
             <p>The uninstall puts back whatever the installer moved aside (for example another UE4SS it found). Files it didn't write, such as mods added later and UE4SS's logs, aren't deleted. If the installer found no UE4SS, or replaced one, they move into a folder <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. If it found this same UE4SS already there, it removes only what it installed and leaves the rest where it is.</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">C:\FACILITY\INSTALL&gt; </span>guide help</p>
+            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide help</p>
             <h2>Common problems</h2>
             <dl class="problems">
               <dt>It stops with <q>unexpected failure: Access to the path ... is denied</q></dt>

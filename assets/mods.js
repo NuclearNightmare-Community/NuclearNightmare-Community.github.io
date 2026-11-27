@@ -6,7 +6,7 @@ import { renderDetail, renderList, renderMessage, renderNotes } from './render.j
 export const CATALOG_URL = '/catalog/index.json';
 export const TIMEOUT_MS = 15000;
 // The tab bar's prompt path on a mod's page (the list page's path is in mods/index.html).
-export const PROMPT_DETAIL = 'C:\\FACILITY\\MODS> type ';
+export const PROMPT_DETAIL = 'operator@facility:~/mods$ cat ';
 
 class TooLarge extends Error {}
 

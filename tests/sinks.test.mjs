@@ -161,7 +161,7 @@ test('the home page leads with the installer download, then the guide and the mo
 test('the install guide walks through the release flow in order, quoting the screens exactly', () => {
   const html = read('install/index.html');
   assert.ok(!/class="pending"/.test(html));
-  const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd"><span aria-hidden="true">C:\\FACILITY\\INSTALL&gt; <\/span>guide ([a-z-]+)<\/p>\s*<h2>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
+  const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd"><span aria-hidden="true">operator@facility:~\/install\$ <\/span>guide ([a-z-]+)<\/p>\s*<h2>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(steps, [
     ['download', 'Download the installer'], ['run', 'Run the installer'], ['add', 'Add a mod'],
     ['update', 'Update'], ['remove', 'Uninstall'], ['help', 'Common problems'],
@@ -186,9 +186,9 @@ test('the install guide walks through the release flow in order, quoting the scr
 
 test('the safety page explains the catalog, hashes and revocations, and shows every trusted key from verify.ps1', () => {
   const html = read('install/safety/index.html');
-  const steps = [...html.matchAll(/<p class="step-cmd"><span aria-hidden="true">C:\\FACILITY\\INSTALL&gt; <\/span>verify ([a-z-]+)<\/p>/g)].map((m) => m[1]);
+  const steps = [...html.matchAll(/<p class="step-cmd"><span aria-hidden="true">operator@facility:~\/install\$ <\/span>verify ([a-z-]+)<\/p>/g)].map((m) => m[1]);
   assert.deepEqual(steps, ['catalog', 'download', 'revoked', 'site', 'by-hand', 'keys']);
-  assert.ok(html.includes('<span class="path" id="prompt" aria-hidden="true">C:\\FACILITY\\INSTALL&gt; verify</span>'));
+  assert.ok(html.includes('<span class="path" id="prompt" aria-hidden="true">operator@facility:~/install$ verify</span>'));
   const t = text(main(html));
   for (const phrase of [
     'Get-FileHash .\\Install-NNMods.exe -Algorithm SHA256', 'minisign -Vm index.json -P', 'minisign -Vm revoked.json -P',
