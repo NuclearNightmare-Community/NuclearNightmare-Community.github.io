@@ -9,7 +9,8 @@
 //     <theme>-<w>x<h>-<page>-top.png, scrolls the screen to its end and saves -scrolled.png: fails if the page scrolled,
 //     the bezel or the panel moved, or a screen with more content than room didn't scroll.
 //   - forced colours, at 390x780: both bezel overlays are hidden.
-//   - desktop, 1280 px: the frame grows to the page; fails on horizontal overflow; saves <theme>-1280-<page>.png.
+//   - desktop, 1280x900: the monitor fills the frame (at most 1080 px wide) and only its screen scrolls; fails on
+//     horizontal overflow or any page scroll; saves <theme>-1280-<page>-top.png and -scrolled.png.
 // - phone keys: on the safety page (a long page) at every phone size, the skip link after scrolling down, Tab to the
 //   last control in the screen, and PageDown with focus in main each scroll the screen, never the page.
 // - keyboard: on each page, in both themes, Tab through every control: the skip link comes first and every focused
@@ -256,22 +257,28 @@ async function main() {
           console.log(`${bad.length ? 'FAIL' : 'ok  '} ${where.padEnd(32)} screen ${top.scrCH} of ${top.scrSH} px, scrolled to ${end.scrTop}; page ${top.sh} of ${top.ch}`);
         }
       }
-      // Desktop: the frame grows to the page; a full-height shot.
+      // Desktop: like phones, the monitor fills the window (at most 1080 px wide) and only the screen scrolls.
       const width = DESKTOP;
       for (const [name, path] of PAGES) {
         where = `${theme} ${width}px ${name}`;
         await loadFrame(theme, width, 900, path);
-        const m = await evaluate(`(() => { const f = ${frame}; const d = f.contentDocument; const e = d.documentElement;
-          const res = { sw: e.scrollWidth, cw: e.clientWidth, bw: d.body.scrollWidth, theme: e.getAttribute('data-theme'), h: e.scrollHeight };
-          f.style.height = res.h + 'px'; return res; })()`);
+        const m = await evaluate(`(() => { const d = ${frame}.contentDocument; const e = d.documentElement, b = d.body;
+          const s = d.querySelector('.screen'), mon = d.querySelector('.monitor');
+          return { sw: Math.max(e.scrollWidth, b.scrollWidth), cw: e.clientWidth, sh: Math.max(e.scrollHeight, b.scrollHeight), ch: e.clientHeight,
+            theme: e.getAttribute('data-theme'), monW: mon.getBoundingClientRect().width, scrSH: s.scrollHeight, scrCH: s.clientHeight,
+            ov: getComputedStyle(s).overflowY }; })()`);
+        const bad = [];
+        if (m.sw > m.cw) bad.push(`scrollWidth ${m.sw} > clientWidth ${m.cw}`);
+        if (m.sh > m.ch) bad.push(`page scrollHeight ${m.sh} > clientHeight ${m.ch}`);
+        if (m.monW > 1080.5) bad.push(`monitor ${m.monW} px wide, over 1080`);
+        if (m.ov !== 'auto') bad.push(`screen overflow-y ${m.ov}, not auto`);
+        if (m.theme !== theme) bad.push(`data-theme is ${m.theme}`);
+        await shoot(join(out, `${theme}-${width}-${name}-top.png`), width, 900);
+        await evaluate(`(() => { const s = ${frame}.contentDocument.querySelector('.screen'); s.scrollTop = s.scrollHeight; return true; })()`);
         await sleep(100);
-        const wide = Math.max(m.sw, m.bw);
-        const ok = wide <= m.cw;
-        if (!ok) problems.push(`overflow: ${where}: scrollWidth ${wide} > clientWidth ${m.cw}`);
-        if (m.theme !== theme) problems.push(`theme: ${where}: data-theme is ${m.theme}`);
-        const file = join(out, `${theme}-${width}-${name}.png`);
-        await shoot(file, width, m.h);
-        console.log(`${ok ? 'ok  ' : 'FAIL'} ${where.padEnd(32)} scrollWidth ${wide} clientWidth ${m.cw}  ${file}`);
+        await shoot(join(out, `${theme}-${width}-${name}-scrolled.png`), width, 900);
+        for (const b of bad) problems.push(`desktop: ${where}: ${b}`);
+        console.log(`${bad.length ? 'FAIL' : 'ok  '} ${where.padEnd(32)} screen ${m.scrCH} of ${m.scrSH} px; page ${m.sh} of ${m.ch}; monitor ${Math.round(m.monW)} px`);
       }
     }
 

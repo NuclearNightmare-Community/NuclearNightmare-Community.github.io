@@ -614,6 +614,42 @@ q { color: var(--text-soft); }
   .tabs a { flex: 1 1 auto; border-left: 0; border-top: 1px solid var(--line); }
   .tabs a + a { border-left: 1px solid var(--line); }
 }
+/* ---------- Wide screens: the same fixed monitor, only the screen scrolls ---------- */
+/* As on phones, the page never scrolls: the monitor is as tall as the window (less the desk margin) and at most
+   1080 px wide, centred; the screen is the one scroller, and the glass effects sit on the bezel so they stay put. The
+   control panel keeps its column on the right. Very short windows (under 560 px) fall back to a normal page. */
+@media screen and (min-width: 761px) and (min-height: 560px) {
+  html, body { height: 100%; overflow: hidden; }
+  body { min-height: 0; padding: 20px 16px; box-sizing: border-box; }
+  .monitor {
+    height: calc(100vh - 40px);
+    height: calc(100dvh - 40px);
+    box-sizing: border-box;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .bezel { min-height: 0; display: flex; }
+  .screen {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  .screen::before, .screen::after { display: none; }
+  .bezel::before, .bezel::after {
+    content: "";
+    position: absolute;
+    inset: 18px;
+    z-index: 3;
+    border-radius: 14px;
+    pointer-events: none;
+  }
+  .bezel::before { background: radial-gradient(ellipse at center, transparent 60%, var(--vignette) 100%); }
+  .bezel::after { background: repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 3px); }
+  .panel { min-height: 0; overflow: hidden; }
+}
 @media (max-width: 420px) {
   body { font-size: 14px; }
   .screen { padding: 12px 10px 16px; }
