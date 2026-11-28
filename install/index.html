@@ -55,7 +55,7 @@
             <h2>Add a mod</h2>
             <ol class="step-list">
               <li>Start the game from Steam as usual.</li>
-              <li>On the title screen, choose <span class="ui">MANAGE MODS</span>, then the <span class="ui">BROWSE</span> tab. It lists the mods in the community catalog; you can search and filter them.</li>
+              <li>On the title screen, choose <span class="ui">MANAGE MODS</span>, then the <span class="ui">BROWSE</span> tab. It lists the mods in the community catalog. Type in <span class="ui">TYPE TO SEARCH</span> to search their names and descriptions, or narrow the list with the drop-downs <span class="ui">CATEGORY</span>, <span class="ui">SCOPE</span> (who needs the mod) and <span class="ui">FOR</span> (which game builds).</li>
               <li>Pick a mod and press <span class="ui">INSTALL</span>, then <span class="ui">INSTALL</span> again in the window that asks <q>INSTALL &lt;mod&gt; &lt;version&gt;?</q> Mods it needs are listed there under <q>ALSO INSTALLS:</q> and installed with it.</li>
               <li>The Mod Manager downloads the mod and checks it against the signed catalog. Then it shows <q>CHANGES APPLY AFTER A RESTART.</q></li>
               <li>Press <span class="ui">RESTART NOW</span>: the game closes and Steam starts it again, with the mod. If there is no <span class="ui">RESTART NOW</span>, press <span class="ui">QUIT GAME</span> and start the game again yourself.</li>
@@ -66,8 +66,8 @@
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide update</p>
             <h2>Update</h2>
             <ul class="step-list">
-              <li><strong>Mods:</strong> <span class="ui">MANAGE MODS</span> &gt; <span class="ui">UPDATES</span> &gt; <span class="ui">UPDATE</span> on the mod &gt; <span class="ui">RESTART NOW</span>.</li>
-              <li><strong>UE4SS, Nucleus and the Mod Manager:</strong> close the game, download the newest installer (the same button as above) and run it. As the game already has mods from it, it offers <span class="ui">Update</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>: choose <span class="ui">Update</span>.</li>
+              <li><strong>Mods:</strong> <span class="ui">MANAGE MODS</span> &gt; the <span class="ui">INSTALLED</span> tab, which lists your mods. Choose <span class="ui">UPDATES</span> in the <span class="ui">SHOW</span> drop-down to list only the ones with an update. Pick a mod, press <span class="ui">UPDATE</span>, confirm with <span class="ui">UPDATE</span>, then press <span class="ui">RESTART NOW</span>. Or press <span class="ui">UPDATE ALL (&lt;n&gt;)</span> to update them all at once (a mod that is off updates only on its own).</li>
+              <li><strong>UE4SS, Nucleus and the Mod Manager:</strong> close the game, download the newest installer (the same button as above) and run it. As the game already has mods from it, it offers <span class="ui">Update</span>, <span class="ui">Uninstall</span>, <span class="ui">Turn mods off</span> or <span class="ui">Cancel</span>: choose <span class="ui">Update</span>.</li>
               <li><strong>After a game update:</strong> mods may not work until a release made for the new game version comes out. Wait for it, then update.</li>
             </ul>
           </li>
@@ -75,8 +75,9 @@
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide remove</p>
             <h2>Uninstall</h2>
             <ul class="step-list">
-              <li><strong>One mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. A mod that another installed mod needs can't be uninstalled while that one is installed.</li>
-              <li><strong>Everything:</strong> close the game and run <code>Install-NNMods.exe</code> again. It offers <span class="ui">Update</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>: choose <span class="ui">Uninstall</span>. It ends with <q>Uninstalled.</q></li>
+              <li><strong>One mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the <span class="ui">INSTALLED</span> tab &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. A mod that another installed mod needs can't be uninstalled while that one is installed.</li>
+              <li><strong>Everything:</strong> close the game and run <code>Install-NNMods.exe</code> again. It offers <span class="ui">Update</span>, <span class="ui">Uninstall</span>, <span class="ui">Turn mods off</span> or <span class="ui">Cancel</span>: choose <span class="ui">Uninstall</span>. It ends with <q>Uninstalled.</q></li>
+              <li><strong>Play without mods for a while:</strong> close the game, run the installer again and choose <span class="ui">Turn mods off</span>. The game then starts without any mods, not even UE4SS, Nucleus or the Mod Manager, and nothing is uninstalled. To get them back, run it again: it offers <span class="ui">Turn mods on</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>. To switch single mods on or off, use <span class="ui">MANAGE MODS</span> in the game instead.</li>
             </ul>
             <p>The uninstall puts back whatever the installer moved aside (for example another UE4SS it found). Files it didn't write, such as mods added later and UE4SS's logs, aren't deleted. If the installer found no UE4SS, or replaced one, they move into a folder <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. If it found this same UE4SS already there, it removes only what it installed and leaves the rest where it is.</p>
           </li>
