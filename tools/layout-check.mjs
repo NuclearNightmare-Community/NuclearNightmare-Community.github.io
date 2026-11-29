@@ -220,7 +220,7 @@ async function main() {
         monitor: r(q('.monitor')), panel: r(q('.panel')), bezel: r(q('.bezel')),
         deco: shown('.slot, .case-label'),
         glass: ['::before', '::after'].every((p) => w.getComputedStyle(q('.bezel'), p).content !== 'none' && w.getComputedStyle(scr, p).display === 'none'),
-        blocked: ['#tabs a', '#theme-toggle'].filter((s) => { const el = q(s), x = el.getBoundingClientRect();
+        blocked: ['#tabs a', '#theme-toggle', '#crt-toggle'].filter((s) => { const el = q(s), x = el.getBoundingClientRect();
           const hit = d.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2); return !hit || !el.contains(hit); }) };
     })()`;
     for (const theme of THEMES) {

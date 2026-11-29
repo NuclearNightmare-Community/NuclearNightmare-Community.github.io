@@ -42,11 +42,14 @@ its licence reserves the name "Plex" for unmodified copies; Saira is cut to Lati
   stores the choice in `localStorage` under `nn-site-theme` (`green` or `amber`; anything else counts as no choice).
   `terminal.js` is a classic script in `<head>`, so the stored theme is on `<html data-theme>` before the first paint.
 - **Motion.** The home page's boot text types once per tab session (`sessionStorage` `nn-site-booted`), and a click
-  on a MODS, INSTALL or EXIT tab plays a short degauss on the next page (`nn-site-degauss`). Under
-  `prefers-reduced-motion: reduce` there is no typing, blinking, flicker or degauss, and every CSS animation and
-  transition sits inside `prefers-reduced-motion: no-preference`.
-- **Without JavaScript** every page shows the green theme, the full boot text and working links; the theme button
-  stays hidden. Only the mod list needs JavaScript. With storage blocked the button still works for the current page.
+  on a MODS, INSTALL or EXIT tab plays a short degauss on the next page (`nn-site-degauss`). These, the screen's
+  flicker and the cursor's blink are the CRT effects, controlled by the **CRT FX** button on the case (`data-crt` on
+  `<html>`, the choice in `localStorage` `nn-site-crt`). Until a visitor presses it, it follows the browser: off under
+  `prefers-reduced-motion: reduce`, else on. A visitor's explicit choice wins either way. Every CRT animation sits in the
+  `crt-fx:start`/`crt-fx:end` section of `site.css` under `:root[data-crt="on"]`, and the UI transitions (hover fades)
+  inside `prefers-reduced-motion: no-preference`; `tests/theme.test.mjs` checks both.
+- **Without JavaScript** every page shows the green theme, the full boot text and working links, with no CRT effects;
+  both case buttons stay hidden. Only the mod list needs JavaScript. With storage blocked the button still works for the current page.
 
 Plain static files: no build step, no dependencies, no third-party scripts, styles or fonts (each page sets a strict
 Content-Security-Policy; only the mods page loads images from GitHub, the mods' icons).

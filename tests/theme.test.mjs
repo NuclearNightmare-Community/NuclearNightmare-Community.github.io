@@ -1,4 +1,4 @@
-// Checks assets/site.css itself: colour contrast per theme (WCAG AA), motion only under no-preference, and fonts and
+// Checks assets/site.css itself: colour contrast per theme (WCAG AA), motion only under CRT FX or no-preference, and fonts and
 // URLs that stay local. The contrast check reads the colour tokens; the page uses no colour for text outside them.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -171,8 +171,15 @@ test('every text colour comes from a token', () => {
   }
 });
 
-test('every animation and transition sits inside prefers-reduced-motion: no-preference', () => {
-  let rest = css;
+test('every animation and transition sits under CRT FX (data-crt="on") or inside prefers-reduced-motion: no-preference', () => {
+  // The CRT FX section is marked by comments, so it is cut from the file as written; comments go after.
+  const raw = readFileSync(join(ROOT, 'assets', 'site.css'), 'utf8');
+  const a = raw.indexOf('/* crt-fx:start');
+  const b = raw.indexOf('/* crt-fx:end */');
+  assert.ok(a >= 0 && b > a, 'the CRT FX section');
+  const strip = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '');
+  const crt = strip(raw.slice(a, b));
+  let rest = strip(raw.slice(0, a) + raw.slice(b));
   let found = 0;
   for (;;) {
     const at = rest.indexOf('@media (prefers-reduced-motion: no-preference)');
@@ -182,8 +189,24 @@ test('every animation and transition sits inside prefers-reduced-motion: no-pref
     found += 1;
   }
   assert.ok(found >= 1);
-  assert.ok(!/(?<![-\w])(animation|transition)(-[a-z-]+)?\s*:/.test(rest), 'animation or transition outside the motion block');
-  assert.ok(!/@keyframes/.test(rest), '@keyframes outside the motion block');
+  assert.ok(!/(?<![-\w])(animation|transition)(-[a-z-]+)?\s*:/.test(rest), 'animation or transition outside the motion blocks');
+  assert.ok(!/@keyframes/.test(rest), '@keyframes outside the motion blocks');
+  // Inside the CRT FX section: only @keyframes and rules whose every selector starts with :root[data-crt="on"].
+  let body = crt;
+  let rules = 0;
+  for (;;) {
+    const open = body.indexOf('{');
+    if (open < 0) break;
+    const head = body.slice(0, open).trim();
+    const { end } = balanced(body, open);
+    if (!head.startsWith('@keyframes')) {
+      for (const sel of head.split(',')) assert.ok(sel.trim().startsWith(':root[data-crt="on"]'), `CRT FX rule outside data-crt: ${sel.trim()}`);
+      rules += 1;
+    }
+    body = body.slice(end);
+  }
+  assert.ok(rules >= 4, 'the CRT effects');
+  assert.equal(body.trim(), '');
 });
 
 test('fonts come only from the font tokens; @font-face only for our two self-hosted fonts; every url() is one of our files in assets/', () => {

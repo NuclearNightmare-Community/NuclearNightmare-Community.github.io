@@ -2,7 +2,8 @@
    amber day screen ([data-theme="amber"], set by terminal.js). Two self-hosted fonts (assets/fonts, SIL OFL 1.1): Saira
    for headings (--font-display) and, semi-condensed, for labels and navigation (--font-label); IBM Plex Mono for the
    body, the boot text, code and paths (--font-mono). The old system stacks stay as fallbacks. Every animation and
-   transition sits in the prefers-reduced-motion: no-preference block at the end. Colour tokens are checked for
+   transition sits at the end: the CRT effects under :root[data-crt="on"] (the CRT FX button, terminal.js), the UI
+   transitions in the prefers-reduced-motion: no-preference block. Colour tokens are checked for
    contrast by tests/theme.test.mjs: --text* on every --scr-* and --surface-* and on the darkened screen edge, --ink on
    --fill, --line and --focus at 3:1, --case-text and --key-* on the case. */
 
@@ -277,6 +278,8 @@ main:focus { outline: none; }
   box-shadow: inset 0 1px 2px #000;
 }
 .theme-toggle[aria-pressed="true"]::before { background: #ffb347; box-shadow: 0 0 8px #ffb347; }
+.crt-toggle { margin-top: 10px; }
+.crt-toggle[aria-pressed="true"]::before { background: #5dff8f; box-shadow: 0 0 8px #5dff8f; }
 .theme-toggle:active { box-shadow: 0 1px 0 #0b0f14; transform: translateY(2px); }
 .case-label {
   position: absolute;
@@ -663,13 +666,14 @@ q { color: var(--text-soft); }
   }
   .bezel::before { background: radial-gradient(ellipse 60% 40% at 28% 12%, rgba(255, 255, 255, 0.07), transparent 70%), linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 22%, transparent 40%), radial-gradient(ellipse at center, transparent 58%, var(--vignette) 100%); }
   .bezel::after { background: repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 3px); }
-  /* The panel: one slim strip (lights, DAY MODE, small knobs); it may wrap on the narrowest phones. */
+  /* The panel: one slim strip (lights, DAY MODE, CRT FX, small knobs); the knobs go on the narrowest phones. */
   .panel { flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; padding: 0; }
   .panel-deco { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
   .knob { width: 26px; height: 26px; }
   .knob::after { top: 3px; height: 8px; }
   .theme-toggle { width: auto; padding: 6px 10px; }
   .theme-toggle::before { display: inline-block; margin: 0 6px 0 0; vertical-align: 0; }
+  .crt-toggle { margin-top: 0; }
   .slot, .case-label { display: none; }
   .tabs .path { flex-basis: 100%; }
   .tabs a { flex: 1 1 auto; border-left: 0; border-top: 1px solid var(--line); }
@@ -712,6 +716,7 @@ q { color: var(--text-soft); }
   .panel { min-height: 0; overflow: hidden; }
 }
 @media (max-width: 420px) {
+  .panel-deco:has(.knob) { display: none; }
   body { font-size: 14px; }
   .screen { padding: 12px 10px 16px; }
   .boot { font-size: 12px; }
@@ -732,43 +737,49 @@ q { color: var(--text-soft); }
   .boot-rest { color: Canvas; }
 }
 
-/* ---------- Motion: only when the visitor hasn't asked for less ---------- */
+/* ---------- Motion ---------- */
+/* UI transitions: only when the visitor hasn't asked for less. */
 @media (prefers-reduced-motion: no-preference) {
-  .screen { animation: flicker 7s infinite; }
-  .cursor { animation: blink 1s steps(1) infinite; }
   .btn, .links a, .tabs a, .theme-toggle { transition: background-color 0.12s, color 0.12s; }
-  :root[data-fx="degauss"] .screen { animation: degauss 360ms ease-out 1; }
-  :root[data-fx="degauss"] .static {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    border-radius: inherit;
-    pointer-events: none;
-    background:
-      repeating-linear-gradient(0deg, var(--static) 0 1px, transparent 1px 4px),
-      repeating-linear-gradient(90deg, transparent 0 7px, var(--static) 7px 8px, transparent 8px 19px);
-    opacity: 0;
-    animation: static 360ms steps(6) 1;
-  }
-  @keyframes flicker {
-    0%, 97%, 100% { filter: brightness(1); }
-    98% { filter: brightness(1.1); }
-    99% { filter: brightness(0.95); }
-  }
-  @keyframes blink { 50% { opacity: 0; } }
-  @keyframes degauss {
-    0% { filter: brightness(1.7) saturate(0.3) hue-rotate(50deg) blur(1px); }
-    30% { filter: brightness(1.25) hue-rotate(-35deg) blur(0.5px); }
-    65% { filter: brightness(1.05) hue-rotate(12deg); }
-    100% { filter: none; }
-  }
-  @keyframes static {
-    0% { opacity: 0.9; background-position: 0 0, 0 0; }
-    40% { opacity: 0.6; background-position: 0 3px, 11px 0; }
-    100% { opacity: 0; background-position: 0 1px, 5px 0; }
-  }
 }
+
+/* crt-fx:start. The CRT effects, only while CRT FX is on: data-crt="on" on <html>, from the visitor's choice (the CRT FX
+   button), else on unless the browser asks for reduced motion (terminal.js). Without JavaScript there is no data-crt
+   and nothing moves. */
+:root[data-crt="on"] .screen { animation: flicker 7s infinite; }
+:root[data-crt="on"] .cursor { animation: blink 1s steps(1) infinite; }
+:root[data-crt="on"][data-fx="degauss"] .screen { animation: degauss 360ms ease-out 1; }
+:root[data-crt="on"][data-fx="degauss"] .static {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, var(--static) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, transparent 0 7px, var(--static) 7px 8px, transparent 8px 19px);
+  opacity: 0;
+  animation: static 360ms steps(6) 1;
+}
+@keyframes flicker {
+  0%, 97%, 100% { filter: brightness(1); }
+  98% { filter: brightness(1.1); }
+  99% { filter: brightness(0.95); }
+}
+@keyframes blink { 50% { opacity: 0; } }
+@keyframes degauss {
+  0% { filter: brightness(1.7) saturate(0.3) hue-rotate(50deg) blur(1px); }
+  30% { filter: brightness(1.25) hue-rotate(-35deg) blur(0.5px); }
+  65% { filter: brightness(1.05) hue-rotate(12deg); }
+  100% { filter: none; }
+}
+@keyframes static {
+  0% { opacity: 0.9; background-position: 0 0, 0 0; }
+  40% { opacity: 0.6; background-position: 0 3px, 11px 0; }
+  100% { opacity: 0; background-position: 0 1px, 5px 0; }
+}
+/* crt-fx:end */
 
 /* Labels and navigation: Saira semi-condensed. Last, so no later font shorthand resets the width. */
 .skip,

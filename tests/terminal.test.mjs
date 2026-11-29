@@ -46,6 +46,7 @@ function page({ home = true } = {}) {
     exit: add(nav, 'a', { href: '../' }),
   };
   const button = add(doc.body, 'button', { id: 'theme-toggle', 'aria-pressed': 'false', hidden: '' });
+  const crtButton = add(doc.body, 'button', { id: 'crt-toggle', 'aria-pressed': 'false', hidden: '' });
   let typed = null;
   let rest = null;
   if (home) {
@@ -55,7 +56,7 @@ function page({ home = true } = {}) {
     add(boot, 'span', { class: 'cursor' });
     rest = add(boot, 'span', { id: 'boot-rest' });
   }
-  return { doc, button, tabs, typed, rest, html: doc.documentElement };
+  return { doc, button, crtButton, tabs, typed, rest, html: doc.documentElement };
 }
 
 const env = (p, { local = fakeStorage(), session = fakeStorage(), win = fakeWin() } = {}) => ({ doc: p.doc, win, storage: { local, session } });
@@ -275,4 +276,72 @@ test('auto-run never throws into the page, even with a hostile environment', () 
   Object.defineProperty(ctx, 'localStorage', { get() { throw new Error('SecurityError'); } });
   assert.doesNotThrow(() => loadTerminal(ctx));
   assert.equal(p.html.getAttribute('data-theme'), 'green');
+});
+
+test('CRT FX: on by default, off under reduced motion, a stored choice wins either way', () => {
+  const p = page();
+  assert.equal(T.initCrt({ doc: p.doc, win: fakeWin(), storage: { local: fakeStorage() } }), true);
+  assert.equal(p.html.getAttribute('data-crt'), 'on');
+  const q = page();
+  assert.equal(T.initCrt({ doc: q.doc, win: fakeWin({ reduce: true }), storage: { local: fakeStorage() } }), false);
+  assert.equal(q.html.getAttribute('data-crt'), 'off');
+  const r = page();
+  assert.equal(T.initCrt({ doc: r.doc, win: fakeWin({ reduce: true }), storage: { local: fakeStorage({ [T.CRT_KEY]: 'on' }) } }), true);
+  const s2 = page();
+  assert.equal(T.initCrt({ doc: s2.doc, win: fakeWin(), storage: { local: fakeStorage({ [T.CRT_KEY]: 'off' }) } }), false);
+  // A stored value we don't know, or blocked storage, falls back to the browser's preference.
+  const t = page();
+  assert.equal(T.initCrt({ doc: t.doc, win: fakeWin({ reduce: true }), storage: { local: fakeStorage({ [T.CRT_KEY]: 'loud' }) } }), false);
+  const u = page();
+  assert.equal(T.initCrt({ doc: u.doc, win: fakeWin(), storage: { local: fakeStorage({}, { blocked: true }) } }), true);
+});
+
+test('CRT FX button: shown, pressed while on, toggles <html> and stores the choice', () => {
+  const p = page();
+  const local = fakeStorage();
+  const e = { doc: p.doc, win: fakeWin({ reduce: true }), storage: { local } };
+  T.initCrt(e);
+  assert.equal(T.initCrtToggle(e), p.crtButton);
+  assert.equal(p.crtButton.hasAttribute('hidden'), false);
+  assert.equal(p.crtButton.getAttribute('aria-pressed'), 'false');
+  p.crtButton.dispatch('click');
+  assert.equal(p.html.getAttribute('data-crt'), 'on');
+  assert.equal(p.crtButton.getAttribute('aria-pressed'), 'true');
+  assert.equal(local.data.get(T.CRT_KEY), 'on');
+  p.crtButton.dispatch('click');
+  assert.equal(p.html.getAttribute('data-crt'), 'off');
+  assert.equal(local.data.get(T.CRT_KEY), 'off');
+  // No button on the page: nothing to wire.
+  const q = new FakeDocument();
+  assert.equal(T.initCrtToggle({ doc: q, win: fakeWin(), storage: { local: fakeStorage() } }), null);
+});
+
+test('CRT FX on overrides reduced motion for the boot text and the degauss; off stops both', () => {
+  const p = page();
+  const win = fakeWin({ reduce: true });
+  const e = { doc: p.doc, win, storage: { local: fakeStorage({ [T.CRT_KEY]: 'on' }), session: fakeStorage() } };
+  T.initCrt(e);
+  assert.equal(T.initBoot(e), 'typing');
+  const q = page();
+  const e2 = { doc: q.doc, win: fakeWin(), storage: { local: fakeStorage({ [T.CRT_KEY]: 'off' }), session: fakeStorage({ [T.FX_KEY]: '1' }) } };
+  T.initCrt(e2);
+  assert.equal(T.initDegauss(e2), false);
+  assert.equal(T.initBoot(e2), 'complete');
+});
+
+test('CRT FX: turning it off while the boot text types completes it at once', () => {
+  const p = page();
+  const win = fakeWin();
+  const local = fakeStorage();
+  const e = { doc: p.doc, win, storage: { local, session: fakeStorage() } };
+  T.initCrt(e);
+  T.initCrtToggle(e);
+  assert.equal(T.initBoot(e), 'typing');
+  win.timers.shift().fn();
+  win.timers.shift().fn();
+  assert.ok(p.typed.textContent.length < T.BOOT_LINES.join('\n').length);
+  p.crtButton.dispatch('click');
+  win.flush();
+  assert.equal(p.typed.textContent, T.BOOT_LINES.join('\n'));
+  assert.equal(p.rest.textContent, '');
 });

@@ -1,6 +1,7 @@
-// The field terminal's page script: the theme, the day/night toggle, the typed boot text and the degauss after a tab
-// switch. A classic script loaded synchronously in <head> on every page, so the stored theme is on <html> before the
-// first paint. It sets attributes only (data-theme, data-fx, aria-pressed, hidden) and the boot text through
+// The field terminal's page script: the theme, the day/night toggle, the CRT FX toggle, the typed boot text and the
+// degauss after a tab switch. A classic script loaded synchronously in <head> on every page, so the stored theme and
+// the CRT FX state are on <html> before the first paint. It sets attributes only (data-theme, data-crt, data-fx,
+// aria-pressed, hidden) and the boot text through
 // textContent; it builds no markup. Every function takes {doc, win, storage} so tests can drive it with fakes; it
 // runs by itself only in a browser. Nothing here may throw into the page: the look is never worth a broken page.
 (function (root) {
@@ -8,6 +9,7 @@
 
   const THEME_KEY = 'nn-site-theme';
   const THEMES = Object.freeze(['green', 'amber']);
+  const CRT_KEY = 'nn-site-crt';
   const BOOT_KEY = 'nn-site-booted';
   const FX_KEY = 'nn-site-degauss';
   const FX_MS = 400; // the degauss attribute's lifetime; the CSS animation is shorter
@@ -69,6 +71,49 @@
     }
   }
 
+  // CRT FX (the typed boot text, the degauss, the screen's flicker and the cursor's blink): the visitor's stored choice
+  // when there is one, else on unless the browser asks for reduced motion.
+  function crtPreferred({ win, storage }) {
+    const v = read(storage && storage.local, CRT_KEY);
+    if (v === 'on' || v === 'off') return v === 'on';
+    return !reducedMotion(win);
+  }
+
+  // Whether the effects may play now: <html>'s data-crt when set (initCrt and the button keep it), else as preferred.
+  function crtOn({ doc, win, storage }) {
+    const a = doc.documentElement.getAttribute('data-crt');
+    if (a === 'on' || a === 'off') return a === 'on';
+    return crtPreferred({ win, storage });
+  }
+
+  function applyCrt(doc, on) {
+    doc.documentElement.setAttribute('data-crt', on ? 'on' : 'off');
+  }
+
+  // Puts the CRT FX state on <html> before the first paint. Returns true when the effects are on.
+  function initCrt({ doc, win, storage }) {
+    const on = crtPreferred({ win, storage });
+    applyCrt(doc, on);
+    return on;
+  }
+
+  // Wires the CRT FX button: aria-pressed is true while the effects are on, and the choice is stored. Turning it off
+  // also finishes a boot text that is still typing. The button stays hidden without this.
+  function initCrtToggle({ doc, win, storage }) {
+    const button = doc.getElementById('crt-toggle');
+    if (!button) return null;
+    const sync = () => button.setAttribute('aria-pressed', crtOn({ doc, win, storage }) ? 'true' : 'false');
+    sync();
+    button.addEventListener('click', () => {
+      const next = !crtOn({ doc, win, storage });
+      applyCrt(doc, next);
+      sync();
+      write(storage && storage.local, CRT_KEY, next ? 'on' : 'off');
+    });
+    button.removeAttribute('hidden');
+    return button;
+  }
+
   // The stored theme when it is one we know, else null.
   function storedTheme(storage) {
     const v = read(storage && storage.local, THEME_KEY);
@@ -106,8 +151,8 @@
     return button;
   }
 
-  // Types the home page's boot text on the first home load of a tab session; otherwise (and under reduced motion)
-  // shows it complete. The untyped rest stays in the layout, transparent, so nothing below it moves while it types.
+  // Types the home page's boot text on the first home load of a tab session; otherwise (and with CRT FX off) shows it
+  // complete; turning CRT FX off while it types completes it. The untyped rest stays in the layout, transparent, so nothing below it moves while it types.
   // Returns 'none', 'complete' or 'typing'.
   function initBoot({ doc, win, storage }) {
     const typed = doc.getElementById('boot-text');
@@ -116,7 +161,7 @@
     const full = BOOT_LINES.join('\n');
     typed.textContent = full;
     rest.textContent = '';
-    if (reducedMotion(win) || typeof win.setTimeout !== 'function') return 'complete';
+    if (!crtOn({ doc, win, storage }) || typeof win.setTimeout !== 'function') return 'complete';
     const session = storage && storage.session;
     if (read(session, BOOT_KEY) === '1') return 'complete';
     write(session, BOOT_KEY, '1');
@@ -124,6 +169,7 @@
     rest.textContent = full;
     let at = 0;
     const step = () => {
+      if (!crtOn({ doc, win, storage })) at = full.length - 1;
       at += 1;
       typed.textContent = full.slice(0, at);
       rest.textContent = full.slice(at);
@@ -152,13 +198,13 @@
     return wired;
   }
 
-  // Plays the degauss once when the previous page asked for it, never under reduced motion. The flag is cleared
+  // Plays the degauss once when the previous page asked for it, never with CRT FX off. The flag is cleared
   // either way. Navigation is never delayed: this runs on arrival. Returns true when it plays.
   function initDegauss({ doc, win, storage }) {
     const session = storage && storage.session;
     const asked = read(session, FX_KEY) === '1';
     forget(session, FX_KEY);
-    if (!asked || reducedMotion(win) || typeof win.setTimeout !== 'function') return false;
+    if (!asked || !crtOn({ doc, win, storage }) || typeof win.setTimeout !== 'function') return false;
     const html = doc.documentElement;
     html.setAttribute('data-fx', 'degauss');
     win.setTimeout(() => html.removeAttribute('data-fx'), FX_MS);
@@ -166,8 +212,9 @@
   }
 
   const api = Object.freeze({
-    THEME_KEY, BOOT_KEY, FX_KEY, FX_MS, BOOT_LINES,
-    storageOf, reducedMotion, storedTheme, initTheme, initToggle, initBoot, markTabClicks, initDegauss,
+    THEME_KEY, CRT_KEY, BOOT_KEY, FX_KEY, FX_MS, BOOT_LINES,
+    storageOf, reducedMotion, crtPreferred, crtOn, storedTheme, initTheme, initCrt, initToggle, initCrtToggle, initBoot,
+    markTabClicks, initDegauss,
   });
   root.NNTerminal = api;
 
@@ -176,9 +223,10 @@
     try {
       const env = { doc, win: root, storage: storageOf(root) };
       initTheme(env);
+      initCrt(env);
       initDegauss(env);
       const later = () => {
-        for (const job of [initToggle, initBoot, markTabClicks]) {
+        for (const job of [initToggle, initCrtToggle, initBoot, markTabClicks]) {
           try {
             job(env);
           } catch {

@@ -43,7 +43,7 @@ test('terminal.js sets only its own attributes and builds no markup', () => {
   const src = read('assets/terminal.js');
   const names = [...src.matchAll(/(?:set|remove)Attribute\(\s*'([^']+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 0);
-  for (const n of names) assert.ok(['data-theme', 'data-fx', 'aria-pressed', 'hidden'].includes(n), n);
+  for (const n of names) assert.ok(['data-theme', 'data-crt', 'data-fx', 'aria-pressed', 'hidden'].includes(n), n);
   assert.ok(!/createElement|appendChild|replaceChildren|fetch\(|XMLHttpRequest|WebSocket/.test(src));
 });
 
@@ -125,6 +125,7 @@ test('every page: favicon, terminal.js in <head>, the skip link first, the tab b
     const wordmark = body.match(/<a class="wordmark" href="([^"]*)">/);
     assert.ok(wordmark && resolve(wordmark[1]) === 'https://x.test/', `${p}: wordmark links home`);
     assert.ok(body.includes('<button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" hidden>'), `${p}: theme button hidden until the script runs`);
+    assert.ok(body.includes('<button type="button" class="theme-toggle crt-toggle" id="crt-toggle" aria-pressed="false" hidden>CRT FX</button>'), `${p}: CRT FX button hidden until the script shows it`);
     for (const cls of ['panel-deco', 'case-label', 'static', 'boot']) {
       for (const m of body.matchAll(new RegExp(`<[a-z]+ class="${cls}"[^>]*>`, 'g'))) assert.ok(m[0].includes('aria-hidden="true"'), `${p}: ${cls} decorative`);
     }
