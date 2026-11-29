@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIXTURES, ROOT, loadTerminal, vocab } from './helpers.mjs';
 
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 // The mods page also loads the mods' icons: GitHub release assets and the host they redirect to (checked 2026-11-21).
 const CSP_MODS = CSP.replace("img-src 'self';", "img-src 'self' https://github.com https://release-assets.githubusercontent.com;");
 const CSP_OF = { 'index.html': CSP, 'mods/index.html': CSP_MODS, 'install/index.html': CSP, 'install/safety/index.html': CSP };
@@ -219,11 +219,16 @@ test('the favicon is our own plain SVG', () => {
   assert.ok(!/script|href|on[a-z]+=|foreignObject|<image|<text|font/i.test(svg));
 });
 
-test('the published files hold no font file and no image but our SVGs', () => {
+// The site's only font files: Saira and IBM Plex Mono, self-hosted with their SIL OFL 1.1 licences (user 2026-11-28).
+const FONT_FILES = ['assets/fonts/OFL-IBM-Plex-Mono.txt', 'assets/fonts/OFL-Saira.txt', 'assets/fonts/ibm-plex-mono-bold.woff2',
+  'assets/fonts/ibm-plex-mono-regular.woff2', 'assets/fonts/saira-var.woff2'];
+
+test('the published files hold only our two fonts (with their licences) and no image but our SVGs', () => {
   const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
   const files = ['index.html', ...walk('mods'), ...walk('install'), ...walk('assets')];
   assert.ok(files.includes('install/safety/index.html'));
-  for (const f of files) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
+  assert.deepEqual(files.filter((f) => f.startsWith('assets/fonts/')).sort(), FONT_FILES);
+  for (const f of files.filter((x) => !x.startsWith('assets/fonts/'))) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
   assert.deepEqual(files.filter((f) => f.endsWith('.svg')).sort(), [
     'assets/favicon.svg', 'assets/scope/both.svg', 'assets/scope/client.svg', 'assets/scope/host-plus.svg', 'assets/scope/host.svg', 'assets/scope/unknown.svg',
   ]);

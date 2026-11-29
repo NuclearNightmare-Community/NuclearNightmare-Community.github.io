@@ -32,7 +32,10 @@ the game's developers.
 ## The look: the field terminal
 
 Each page sits on the screen of a drawn CRT monitor: a tab bar with a prompt path, mods as folders, a mod's page as a
-file view. System fonts only (`--font-display`, `--font-body`); every colour is a token in `site.css`, and
+file view. Two self-hosted fonts in `assets/fonts/` (SIL OFL 1.1, licences beside them): Saira for headings and, semi-condensed,
+labels and navigation (`--font-display`, `--font-label`), IBM Plex Mono for the body, the boot text, code and paths
+(`--font-mono`); the old system stacks are the fallbacks. Plex Mono ships unmodified (only re-encoded to WOFF2), because
+its licence reserves the name "Plex" for unmodified copies; Saira is cut to Latin, weights 400-700 and widths 75-100%. Every colour is a token in `site.css`, and
 `tests/theme.test.mjs` checks each text colour at 4.5:1 (WCAG AA) and borders and the focus ring at 3:1, in both themes.
 
 - **Themes.** Green phosphor is the default. The DAY MODE button on the monitor switches to the amber day screen and

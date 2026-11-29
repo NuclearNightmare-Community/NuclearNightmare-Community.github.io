@@ -186,23 +186,32 @@ test('every animation and transition sits inside prefers-reduced-motion: no-pref
   assert.ok(!/@keyframes/.test(rest), '@keyframes outside the motion block');
 });
 
-test('fonts come only from the two system-stack tokens; no @font-face; every url() is one of our files in assets/', () => {
-  assert.ok(!/@font-face/i.test(css));
-  for (const k of ['--font-display', '--font-body']) {
+test('fonts come only from the font tokens; @font-face only for our two self-hosted fonts; every url() is one of our files in assets/', () => {
+  const faces = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  assert.equal(faces.length, 3);
+  for (const f of faces) {
+    assert.match(f, /font-family:\s*"(Saira|IBM Plex Mono)";/);
+    assert.match(f, /src:\s*url\("fonts\/[a-z0-9-]+\.woff2"\) format\("woff2"\);/);
+    assert.match(f, /font-display:\s*swap;/);
+  }
+  assert.match(base['--font-display'], /^"Saira", /);
+  assert.match(base['--font-mono'], /^"IBM Plex Mono", /);
+  for (const k of ['--font-display', '--font-label', '--font-mono', '--font-body']) {
     assert.ok(base[k], k);
-    assert.ok(!/url\(/i.test(base[k]), `${k}: no font files`);
+    assert.ok(!/url\(/i.test(base[k]), `${k}: no url in a token`);
   }
   for (const m of css.matchAll(/(?<![-\w])font-family\s*:\s*([^;}]+)/g)) {
-    assert.ok(['var(--font-display)', 'var(--font-body)', 'inherit'].includes(m[1].trim()), `font-family: ${m[1]}`);
+    const v = m[1].trim();
+    assert.ok(['var(--font-display)', 'var(--font-label)', 'var(--font-mono)', 'var(--font-body)', 'inherit', '"Saira"', '"IBM Plex Mono"'].includes(v), `font-family: ${v}`);
   }
   for (const m of css.matchAll(/(?<![-\w])font\s*:\s*([^;}]+)/g)) {
     const v = m[1].trim();
-    assert.ok(v === 'inherit' || /var\(--font-(display|body)\)$/.test(v), `font: ${v}`);
+    assert.ok(v === 'inherit' || /var\(--font-(display|label|mono|body)\)$/.test(v), `font: ${v}`);
   }
-  const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map((m) => m[1].trim());
+  const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map((m) => m[1].trim().replace(/^"|"$/g, ''));
   assert.ok(urls.length > 0);
   for (const u of urls) {
-    assert.ok(/^[a-z0-9-]+(\/[a-z0-9-]+)*\.svg$/.test(u), `url(${u}) must be a relative SVG inside assets/`);
+    assert.ok(/^[a-z0-9-]+(\/[a-z0-9-]+)*\.(svg|woff2)$/.test(u), `url(${u}) must be a relative SVG or woff2 inside assets/`);
     assert.ok(existsSync(join(ROOT, 'assets', u)), `url(${u}) exists`);
   }
 });
