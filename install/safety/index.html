@@ -38,7 +38,7 @@
             <h2>The signed catalog</h2>
             <p>The catalog (<a href="../../catalog/index.json"><code>index.json</code></a>) lists every approved release of the community mods, base pack, and installer. Each entry includes a download URL, SHA-256 hash, and file size in bytes.</p>
             <p>The project signs the catalog using minisign and keeps the private release signing key offline. Nucleus contains the corresponding public key, a backup release public key, and a separate revocation public key. The Mod Manager uses these embedded keys to verify signatures instead of trusting keys supplied with the downloads.</p>
-            <p>A new release key is accepted only if it is announced in a file signed by an already trusted release key. If the catalog's signature cannot be verified with a trusted release key, the Mod Manager displays <q>CATALOG REFUSED</q> and does not install anything from that catalog.</p>
+            <p>A new release key is accepted only if it is announced in a file signed by an already trusted release key. If the catalog's signature cannot be verified with a trusted release key, the Mod Manager displays <q>Catalog refused (&lt;reason&gt;)</q> and does not install anything from that catalog.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify download</p>
@@ -51,7 +51,7 @@
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify revoked</p>
             <h2>Revoked versions</h2>
             <p>If a release is found to be broken or unsafe, the project adds it to <a href="../../catalog/revoked.json"><code>revoked.json</code></a> along with the reason for revocation. The list is signed with a separate revocation key, which is authorized to revoke releases but cannot authorize new ones.</p>
-            <p>The Mod Manager marks installed mods that have been revoked as <span class="ui">REVOKED</span> and displays the reason. If a fixed version is available, select <span class="ui">UPDATE TO</span>. You can also select <span class="ui">UNINSTALL</span>. Revoked mods are not removed automatically.</p>
+            <p>The Mod Manager marks installed mods that have been revoked as <span class="ui">Revoked</span> and displays the reason. If a fixed version is available, select <span class="ui">UPDATE TO</span>. You can also select <span class="ui">UNINSTALL</span>. Revoked mods are not removed automatically.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify site</p>

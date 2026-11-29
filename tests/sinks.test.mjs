@@ -173,8 +173,8 @@ test('the install guide walks through the release flow in order, quoting the scr
   const t = text(main(html));
   for (const phrase of [
     'Install UE4SS, Nucleus and Mod Manager into', 'Done. Start the game from Steam.', 'Windows protected your PC', 'More info', 'Run anyway',
-    'Open File - Security Warning', 'MANAGE MODS', 'BROWSE', 'INSTALL', 'CHANGES APPLY AFTER A RESTART.', 'RESTART NOW', 'QUIT GAME',
-    'UPDATES', 'UPDATE', 'UNINSTALL', 'Uninstall', 'Uninstalled.', 'Run as administrator', 'ue4ss-backup-<date>\\', 'ue4ss-leftovers-<date>\\',
+    'Open File - Security Warning', 'MANAGE MODS', 'BROWSE', 'INSTALL', 'Changes apply after a restart.', 'RESTART NOW', 'QUIT GAME',
+    'Updates', 'UPDATE', 'UNINSTALL', 'Uninstall', 'Uninstalled.', 'Run as administrator', 'ue4ss-backup-<date>\\', 'ue4ss-leftovers-<date>\\',
     '%LOCALAPPDATA%\\nn-mods-installer\\', 'Open log folder', 'The installer stopped unexpectedly.',
   ]) assert.ok(t.includes(phrase), `install guide: ${phrase}`);
   // The add step's order: MANAGE MODS, BROWSE, INSTALL, RESTART NOW.
@@ -194,7 +194,7 @@ test('the safety page explains the catalog, hashes and revocations, and shows ev
   const t = text(main(html));
   for (const phrase of [
     'Get-FileHash .\\Install-NNMods.exe -Algorithm SHA256', 'minisign -Vm index.json -P', 'minisign -Vm revoked.json -P',
-    'Signature and comment signature verified', 'REVOKED', 'UPDATE TO', 'UNINSTALL', 'does not verify catalog signatures', 'nuclearnightmare-community.base-installer',
+    'Signature and comment signature verified', 'Revoked', 'UPDATE TO', 'UNINSTALL', 'does not verify catalog signatures', 'nuclearnightmare-community.base-installer',
   ]) assert.ok(t.includes(phrase), `safety page: ${phrase}`);
   assert.ok(html.includes('href="../../catalog/index.json"'), 'the catalog, same-origin');
   assert.ok(html.includes('href="../"'), 'links back to the install guide');
