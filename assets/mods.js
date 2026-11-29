@@ -159,8 +159,8 @@ export async function start({ doc, fetch: fetchFn, location, now, timeoutMs = TI
         renderList(doc, ui.list, shown);
         ui.status.replaceChildren();
         ui.status.textContent = shown.length === result.mods.length
-          ? `${shown.length} ${shown.length === 1 ? 'mod' : 'mods'}.`
-          : `${shown.length} of ${result.mods.length} mods match.`;
+          ? `${shown.length} ${shown.length === 1 ? 'mod' : 'mods'}`
+          : `Showing ${shown.length} of ${result.mods.length} mods`;
         return 'list';
       } catch {
         ui.list.replaceChildren();

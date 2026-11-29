@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>How downloads stay safe · Nuclear Nightmare community mods</title>
+<title>Download security and verification · Nuclear Nightmare community mods</title>
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <script src="../../assets/terminal.js"></script>
 <link rel="stylesheet" href="../../assets/site.css">
@@ -29,56 +29,66 @@
         </nav>
       </header>
       <main id="content" tabindex="-1">
-        <h1>How downloads stay safe</h1>
-        <p>Every download this project offers is vouched for by a signed catalog. The Mod Manager checks those signatures and each download before it installs anything, and you can check the same things by hand. This page shows how. For installing, see the <a href="../">install guide</a>.</p>
+        <h1>Download security and verification</h1>
+        <p>The project publishes a signed catalog of its downloads. Before installing a mod, the Mod Manager verifies the catalog's signature and checks the downloaded file against the catalog. You can also verify downloads manually, including the installer.</p>
+        <p>These checks help establish that a download matches the file approved for release by the project. They do not guarantee that the software is free of vulnerabilities or malicious code. For installation instructions, see the <a href="../">install guide</a>.</p>
         <ol class="walkthrough">
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify catalog</p>
             <h2>The signed catalog</h2>
-            <p>The catalog, <a href="../../catalog/index.json"><code>index.json</code></a>, lists every version of every mod, the base pack and the installer that we vouch for, each with its download address, its SHA-256 and its size in bytes.</p>
-            <p>It is signed with minisign by a release key that is kept offline. Its public key, a backup release key and a separate revoke key are built into Nucleus, which the Mod Manager uses to check the catalog. They are never read from a downloaded file: a new release key is accepted only when a file signed by a trusted release key announces it. A catalog whose signature doesn't verify against them is refused (the Mod Manager shows <q>CATALOG REFUSED</q> and installs nothing from it).</p>
+            <p>The catalog (<a href="../../catalog/index.json"><code>index.json</code></a>) lists every approved release of the community mods, base pack, and installer. Each entry includes a download URL, SHA-256 hash, and file size in bytes.</p>
+            <p>The project signs the catalog using minisign and keeps the private release signing key offline. Nucleus contains the corresponding public key, a backup release public key, and a separate revocation public key. The Mod Manager uses these embedded keys to verify signatures instead of trusting keys supplied with the downloads.</p>
+            <p>A new release key is accepted only if it is announced in a file signed by an already trusted release key. If the catalog's signature cannot be verified with a trusted release key, the Mod Manager displays <q>CATALOG REFUSED</q> and does not install anything from that catalog.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify download</p>
-            <h2>Each download is checked</h2>
-            <p>Before it installs a mod, the Mod Manager checks that the downloaded file has exactly the size and the SHA-256 the signed catalog lists for that version. A file that differs, by a single byte, is not installed.</p>
-            <p>The installer <code>Install-NNMods.exe</code> is in the catalog too: its SHA-256 is in the catalog's installer entry (<code>nuclearnightmare-community.base-installer</code>) and on the <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a>. It isn't code-signed, so Windows can't tell you who made it; the SHA-256 is how you check it (below).</p>
+            <h2>Download integrity</h2>
+            <p>Before installing a mod, the Mod Manager compares the downloaded file's size and SHA-256 hash against the values in the signed catalog for that version. If either value differs, the file is rejected.</p>
+            <p>The installer (<code>Install-NNMods.exe</code>) is also listed in the catalog under <code>nuclearnightmare-community.base-installer</code>. Its SHA-256 hash is published on the <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a> as well.</p>
+            <p>The installer does not have a Windows code-signing signature, so Windows cannot authenticate its publisher through Authenticode. You can verify its SHA-256 hash against the signed catalog before running it (see the manual verification instructions below).</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify revoked</p>
             <h2>Revoked versions</h2>
-            <p>If a version turns out to be broken or unsafe, it is listed in <code>revoked.json</code>, next to the catalog, with a reason. That file is signed by the separate revoke key, which can only withdraw versions, never vouch for new ones.</p>
-            <p>The Mod Manager marks a revoked mod you have installed <span class="ui">REVOKED</span> and shows the reason. It offers <span class="ui">UPDATE TO</span> a fixed version when there is one, or <span class="ui">UNINSTALL</span>. Nothing is removed for you: you decide.</p>
+            <p>If a release is found to be broken or unsafe, the project adds it to <a href="../../catalog/revoked.json"><code>revoked.json</code></a> along with the reason for revocation. The list is signed with a separate revocation key, which is authorized to revoke releases but cannot authorize new ones.</p>
+            <p>The Mod Manager marks installed mods that have been revoked as <span class="ui">REVOKED</span> and displays the reason. If a fixed version is available, select <span class="ui">UPDATE TO</span>. You can also select <span class="ui">UNINSTALL</span>. Revoked mods are not removed automatically.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify site</p>
-            <h2>What this site does and doesn't do</h2>
-            <p>This site checks no signatures. The <a href="../../mods/">mod list</a> reads the same catalog and shows its text as plain text. It links a download only when it is a release file of a <code>NuclearNightmare-Community</code> repository on GitHub, but it doesn't check that file. The Mod Manager does, and so can you.</p>
+            <h2>Website verification</h2>
+            <p>The <a href="../../mods/">mod list</a> reads the same catalog and renders its contents as plain text. Download links are restricted to GitHub release assets in repositories belonging to <code>NuclearNightmare-Community</code>.</p>
+            <p>The website does not verify catalog signatures or downloaded files. If you download a file directly from the website, follow the manual verification instructions before installing or running it. The Mod Manager performs its own verification when installing mods.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify by-hand</p>
-            <h2>Check a download by hand</h2>
-            <p><strong>The installer's SHA-256.</strong> In PowerShell, in the folder that holds the file (use the name your browser saved it under, for example <code>Install-NNMods (1).exe</code>):</p>
-            <pre class="cmd"><code>Get-FileHash .\Install-NNMods.exe -Algorithm SHA256</code></pre>
-            <p>Compare the hash it prints with the <code>sha256</code> of the <code>nuclearnightmare-community.base-installer</code> version in <a href="../../catalog/index.json"><code>index.json</code></a> that matches the release you downloaded (the tag on its release page). Capitals don't matter; they must be equal. Then check that this version isn't listed in <a href="../../catalog/revoked.json"><code>revoked.json</code></a>. The same works for a mod's zip and its own entry.</p>
-            <p><strong>The catalog's signature.</strong> Save <a href="../../catalog/index.json"><code>index.json</code></a> and <a href="../../catalog/index.json.minisig"><code>index.json.minisig</code></a> into one folder. Install minisign (for example with <code>winget install jedisct1.minisign</code>), then run, in that folder:</p>
+            <h2>Manually verify a download</h2>
+            <p>Verify the catalog and revocation list before using either to check a download. The steps below apply to the installer and to individual mod archives.</p>
+            <p>Signature verification depends on trusting the public keys used for verification. The keys are listed below. For stronger assurance, compare them with a copy obtained through an independently trusted source. A compromised website could publish replacement keys alongside a modified catalog and signatures.</p>
+            <p><strong>1. Verify the catalog signature.</strong> Save <a href="../../catalog/index.json"><code>index.json</code></a> and <a href="../../catalog/index.json.minisig"><code>index.json.minisig</code></a> into the same folder. Install minisign (for example, with <code>winget install jedisct1.minisign</code>), then open PowerShell in that folder and run:</p>
             <pre class="cmd"><code>minisign -Vm index.json -P RWTMW3t2NIgJibv9elTEM/p2j9B2DrKzVoduupfCeEsSP0bWFXT5M8B3</code></pre>
-            <p>It must print <q>Signature and comment signature verified</q>. If it doesn't, try the backup release key:</p>
+            <p>Successful verification produces the message <q>Signature and comment signature verified</q>. If verification fails, try the backup release key:</p>
             <pre class="cmd"><code>minisign -Vm index.json -P RWQcDPnLk/l0BKY4ofTxhZvyEPjSOLs7llh1qJjaXY53fKaWT3yIuuxP</code></pre>
-            <p>If neither verifies, don't install from that copy, and report it under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>.</p>
-            <p><strong>The revoked list.</strong> The same way, with <a href="../../catalog/revoked.json"><code>revoked.json</code></a>, <a href="../../catalog/revoked.json.minisig"><code>revoked.json.minisig</code></a> and the revoke key:</p>
+            <p>If neither key verifies the signature, do not install any files based on that catalog. Report the verification failure under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>.</p>
+            <p><strong>2. Verify the revocation list signature.</strong> Save <a href="../../catalog/revoked.json"><code>revoked.json</code></a> and <a href="../../catalog/revoked.json.minisig"><code>revoked.json.minisig</code></a> into the same folder and run:</p>
             <pre class="cmd"><code>minisign -Vm revoked.json -P RWTUp/4U9P3jFC1b+ZSruRd583xJKN107RdGsdGO1wIBrBMRqxkuR5uX</code></pre>
+            <p>If verification fails, do not proceed. Report the failure under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>. Use the latest available catalog and revocation list; a valid signature alone does not establish that either file is current.</p>
+            <p><strong>3. Verify the download.</strong> Open PowerShell in the folder containing the installer and run:</p>
+            <pre class="cmd"><code>Get-FileHash .\Install-NNMods.exe -Algorithm SHA256</code></pre>
+            <p>If your browser saved the file under a different name, such as <code>Install-NNMods (1).exe</code>, substitute that filename in the command and enclose the path in quotation marks if it contains spaces.</p>
+            <p>In the verified <code>index.json</code>, find the version of <code>nuclearnightmare-community.base-installer</code> that matches the release tag of the installer you downloaded. Compare its <code>sha256</code> value with the hash printed by PowerShell. They must match exactly, ignoring letter case. If they do not match, do not run the installer.</p>
+            <p>Check the same version in the verified <code>revoked.json</code>. If it is listed, do not install it. A version that is absent from the list has not been identified as revoked in that copy of the list.</p>
+            <p>To verify a mod archive, follow the same procedure using the ZIP file and the corresponding mod and version entries in the catalog and revocation list.</p>
           </li>
           <li class="step">
             <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>verify keys</p>
-            <h2>The public keys</h2>
-            <p>The keys built into Nucleus and used by the Mod Manager, as minisign public keys:</p>
+            <h2>Public signing keys</h2>
+            <p>These are the minisign public keys embedded in Nucleus and used by the Mod Manager to verify signatures.</p>
             <dl class="keys">
               <dt>Release key <span class="key-name">release-2026</span></dt>
               <dd><code>RWTMW3t2NIgJibv9elTEM/p2j9B2DrKzVoduupfCeEsSP0bWFXT5M8B3</code></dd>
               <dt>Backup release key <span class="key-name">backup-2026</span></dt>
               <dd><code>RWQcDPnLk/l0BKY4ofTxhZvyEPjSOLs7llh1qJjaXY53fKaWT3yIuuxP</code></dd>
-              <dt>Revoke key <span class="key-name">revoke-2026</span></dt>
+              <dt>Revocation key <span class="key-name">revoke-2026</span></dt>
               <dd><code>RWTUp/4U9P3jFC1b+ZSruRd583xJKN107RdGsdGO1wIBrBMRqxkuR5uX</code></dd>
             </dl>
           </li>

@@ -30,77 +30,79 @@
       </header>
       <main id="content" tabindex="-1">
         <h1>Install guide</h1>
-        <p>One download sets everything up: <code>Install-NNMods.exe</code> carries UE4SS, Nucleus and the Mod Manager. After that you add, update and remove mods in the game. Windows only. Before you start, you can read <a href="safety/">how downloads stay safe</a>.</p>
-        <ol class="walkthrough">
+        <p>To get started, install the base pack (it includes <a href="https://github.com/UE4SS-RE/RE-UE4SS">UE4SS</a>, <a href="https://github.com/NuclearNightmare-Community/Nucleus">Nucleus</a> (the shared modding framework for these mods), and the <a href="https://github.com/NuclearNightmare-Community/Mod-Manager">Mod Manager</a>). Once installed, you can add, update, and remove mods directly in the game. See <a href="safety/">download verification</a> for instructions on verifying the installer before running it.</p>
+        <ol class="walkthrough" role="list">
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide download</p>
-            <h2>Download the installer</h2>
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide download</p>
+            <h2 id="download">Download the installer</h2>
             <p><a class="btn solid" href="https://github.com/NuclearNightmare-Community/base/releases/latest/download/Install-NNMods.exe">Download the installer</a></p>
-            <p>This is the newest <code>Install-NNMods.exe</code>. It is the one file you need: it carries UE4SS, Nucleus (the shared core the mods are built on) and the Mod Manager inside. It's free and open source.</p>
-            <p>The <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a> shows the file's SHA-256. Each release is made for one game version: after a game update, wait for a new one (see Update below).</p>
+            <p><code>Install-NNMods.exe</code> is a free, open-source installer that contains the entire base pack. No separate downloads are required.</p>
+            <p>The <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a> lists the installer's SHA-256 hash. Each release targets a specific game version. After a game update, wait for a compatible base pack release (see <a href="#update">Update</a> below).</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide run</p>
-            <h2>Run the installer</h2>
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide run</p>
+            <h2 id="install">Run the installer</h2>
             <ol class="step-list">
               <li>Close the game.</li>
-              <li>Double-click <code>Install-NNMods.exe</code> (in your Downloads folder, or wherever you saved it).</li>
-              <li>Windows warns first, because the installer isn't code-signed (signing costs money). If it says <q>Windows protected your PC</q>, click <span class="ui">More info</span>, then <span class="ui">Run anyway</span>. If it says <q>Open File - Security Warning</q> (<q>The publisher could not be verified</q>), click <span class="ui">Run</span>.</li>
-              <li>A window titled <q>Nuclear Nightmare mods installer</q> opens. It finds the game through Steam. If it can't, it asks you to choose the game folder: the one that holds <code>NuclearNightmare\</code> (in Steam: right-click the game &gt; Manage &gt; Browse local files).</li>
-              <li>It asks <q>Install UE4SS, Nucleus and Mod Manager into &lt;game folder&gt;?</q> Click <span class="ui">Yes</span>. (<span class="ui">No</span> lets you choose another folder, or stops with <q>Nothing was changed.</q>)</li>
-              <li>It shows each step and every line it writes, and ends with <q>Done. Start the game from Steam.</q> Click <span class="ui">Close</span>.</li>
+              <li>Verify the installer using the <a href="safety/">download verification instructions</a>, then double-click <code>Install-NNMods.exe</code> in the folder where you saved it.</li>
+              <li>Windows may display a security warning because the installer is unsigned. Proceed only if you have verified the download and trust its source. If Windows displays <q>Windows protected your PC</q>, click <span class="ui">More info</span>, then <span class="ui">Run anyway</span>. If Windows displays <q>Open File - Security Warning</q> (<q>The publisher could not be verified</q>), click <span class="ui">Run</span>.</li>
+              <li>The <q>Nuclear Nightmare mods installer</q> window opens and looks for the game's Steam installation. If it cannot locate the game, select the folder containing <code>NuclearNightmare\</code>. You can find this folder in Steam by right-clicking the game and selecting Manage &gt; Browse local files.</li>
+              <li>When prompted with <q>Install UE4SS, Nucleus and Mod Manager into &lt;game folder&gt;?</q>, click <span class="ui">Yes</span>. Choose <span class="ui">No</span> to select a different folder or cancel the installation (<q>Nothing was changed.</q>).</li>
+              <li>The installer displays its progress and output. When it displays <q>Done. Start the game from Steam.</q>, click <span class="ui">Close</span>.</li>
             </ol>
-            <p class="note">The installer never starts the game and never downloads anything: everything it installs is inside the file you downloaded.</p>
+            <p class="note">The installer does not launch the game or download any files. All installation files are included.</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide add</p>
-            <h2>Add a mod</h2>
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide add</p>
+            <h2 id="add">Add a mod</h2>
             <ol class="step-list">
               <li>Start the game from Steam as usual.</li>
-              <li>On the title screen, choose <span class="ui">MANAGE MODS</span>, then the <span class="ui">BROWSE</span> tab. It lists the mods in the community catalog. Type in <span class="ui">TYPE TO SEARCH</span> to search their names and descriptions, or narrow the list with the drop-downs <span class="ui">CATEGORY</span>, <span class="ui">SCOPE</span> (who needs the mod) and <span class="ui">FOR</span> (which game builds). CLEAR, under the filters, resets them all.</li>
-              <li>Pick a mod and press <span class="ui">INSTALL</span>, then <span class="ui">INSTALL</span> again in the window that asks <q>INSTALL &lt;mod&gt; &lt;version&gt;?</q> Mods it needs are listed there under <q>ALSO INSTALLS:</q> and installed with it.</li>
-              <li>The Mod Manager downloads the mod and checks it against the signed catalog. Then it shows <q>CHANGES APPLY AFTER A RESTART.</q></li>
-              <li>Press <span class="ui">RESTART NOW</span>: the game closes and Steam starts it again, with the mod. If there is no <span class="ui">RESTART NOW</span>, press <span class="ui">QUIT GAME</span> and start the game again yourself.</li>
+              <li>On the title screen, select <span class="ui">MANAGE MODS</span>, then open the <span class="ui">BROWSE</span> tab to view the community catalog. Use <span class="ui">TYPE TO SEARCH</span> to search mod names and descriptions. You can also filter by <span class="ui">CATEGORY</span>, <span class="ui">SCOPE</span> (which players need the mod), or <span class="ui">FOR</span> (compatible game builds). <span class="ui">CLEAR</span>, below the filters, resets them all.</li>
+              <li>Select a mod and press <span class="ui">INSTALL</span>. When prompted with <q>INSTALL &lt;mod&gt; &lt;version&gt;?</q>, press <span class="ui">INSTALL</span> again to confirm. Any required dependencies are listed under <q>ALSO INSTALLS:</q> and installed automatically.</li>
+              <li>The Mod Manager downloads the mod, verifies it against the signed catalog, and displays <q>CHANGES APPLY AFTER A RESTART.</q></li>
+              <li>Press <span class="ui">RESTART NOW</span> to close and relaunch the game through Steam with the mod installed. If you do not see <span class="ui">RESTART NOW</span>, press <span class="ui">QUIT GAME</span> and relaunch the game manually.</li>
             </ol>
-            <p>The <a href="../mods/">mod list</a> on this site shows the same catalog, with what each mod does and who needs it.</p>
+            <p>You can also browse the community <a href="../mods/">mod catalog</a> on this site for descriptions and player requirements.</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide update</p>
-            <h2>Update</h2>
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide update</p>
+            <h2 id="update">Update</h2>
             <ul class="step-list">
-              <li><strong>Mods:</strong> <span class="ui">MANAGE MODS</span> &gt; the <span class="ui">INSTALLED</span> tab, which lists your mods. Choose <span class="ui">UPDATES</span> in the <span class="ui">SHOW</span> drop-down to list only the ones with an update. Pick a mod, press <span class="ui">UPDATE</span>, confirm with <span class="ui">UPDATE</span>, then press <span class="ui">RESTART NOW</span>. Or press <span class="ui">UPDATE ALL (&lt;n&gt;)</span>, confirm with <span class="ui">UPDATE</span>, then press <span class="ui">RESTART NOW</span>. <span class="ui">UPDATE ALL (&lt;n&gt;)</span> skips mods that are off, or turn off at the next restart; update those one at a time.</li>
-              <li><strong>UE4SS, Nucleus and the Mod Manager:</strong> close the game, download the newest installer (the same button as above) and run it. As the game already has mods from it, it offers <span class="ui">Update</span>, <span class="ui">Uninstall</span>, <span class="ui">Turn mods off</span> or <span class="ui">Cancel</span>: choose <span class="ui">Update</span>. If mods are turned off, choose <span class="ui">Turn mods on</span> first, then run it again and choose <span class="ui">Update</span>.</li>
-              <li><strong>After a game update:</strong> mods may not work until a release made for the new game version comes out. Wait for it, then update.</li>
+              <li><strong>Update an individual mod:</strong> Open <span class="ui">MANAGE MODS</span> &gt; <span class="ui">INSTALLED</span>. Select <span class="ui">UPDATES</span> from the <span class="ui">SHOW</span> drop-down to see mods with available updates. Select a mod, press <span class="ui">UPDATE</span>, confirm with <span class="ui">UPDATE</span>, then press <span class="ui">RESTART NOW</span>.</li>
+              <li><strong>Update all mods:</strong> Open <span class="ui">MANAGE MODS</span> &gt; <span class="ui">INSTALLED</span>. Press <span class="ui">UPDATE ALL (&lt;n&gt;)</span>, confirm with <span class="ui">UPDATE</span>, then press <span class="ui">RESTART NOW</span>. This skips disabled mods and mods scheduled to be disabled at the next restart. Update those individually.</li>
+              <li><strong>Update the base pack:</strong> Close the game, <a href="#download">download the latest installer</a>, verify it, and run it. If the base pack is already installed, the installer offers <span class="ui">Update</span>, <span class="ui">Uninstall</span>, <span class="ui">Turn mods off</span> or <span class="ui">Cancel</span>. Choose <span class="ui">Update</span>. If mods are turned off, choose <span class="ui">Turn mods on</span> first, then run it again and choose <span class="ui">Update</span>.</li>
+              <li><strong>After a game update:</strong> Mods may stop working until a compatible release is available. Wait for that release before updating the base pack.</li>
             </ul>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide remove</p>
-            <h2>Uninstall</h2>
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide remove</p>
+            <h2 id="uninstall">Uninstall or disable mods</h2>
             <ul class="step-list">
-              <li><strong>One mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the <span class="ui">INSTALLED</span> tab &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. A mod that another installed mod needs can't be uninstalled while that one is installed.</li>
-              <li><strong>Everything:</strong> close the game and run <code>Install-NNMods.exe</code> again. It offers <span class="ui">Update</span>, <span class="ui">Uninstall</span>, <span class="ui">Turn mods off</span> or <span class="ui">Cancel</span>: choose <span class="ui">Uninstall</span>. It ends with <q>Uninstalled.</q></li>
-              <li><strong>Play without mods for a while:</strong> close the game, run the installer again and choose <span class="ui">Turn mods off</span>. The game then starts without any mods, not even UE4SS, Nucleus or the Mod Manager, and nothing is uninstalled. To get them back, run it again: it offers <span class="ui">Turn mods on</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>. To switch single mods on or off, use <span class="ui">MANAGE MODS</span> in the game instead; its <span class="ui">PAUSE MODS</span> pauses them all.</li>
+              <li><strong>Uninstall an individual mod:</strong> <span class="ui">MANAGE MODS</span> &gt; the <span class="ui">INSTALLED</span> tab &gt; the mod &gt; <span class="ui">UNINSTALL</span>, confirm with <span class="ui">UNINSTALL</span>, then <span class="ui">RESTART NOW</span>. You cannot uninstall a mod while another installed mod depends on it.</li>
+              <li><strong>Uninstall the base pack:</strong> Close the game and run <code>Install-NNMods.exe</code> again. It offers <span class="ui">Update</span>, <span class="ui">Uninstall</span>, <span class="ui">Turn mods off</span> or <span class="ui">Cancel</span>. Choose <span class="ui">Uninstall</span>. When the process is complete, the installer displays <q>Uninstalled.</q></li>
+              <li><strong>Temporarily disable all mods:</strong> Close the game, run the installer again and choose <span class="ui">Turn mods off</span>. This disables UE4SS, Nucleus, the Mod Manager, and all mods without uninstalling them. To re-enable them, run the installer again. It offers <span class="ui">Turn mods on</span>, <span class="ui">Uninstall</span> or <span class="ui">Cancel</span>. To enable or disable individual mods, use <span class="ui">MANAGE MODS</span> in the game. You can also use <span class="ui">PAUSE MODS</span> to pause all mods.</li>
             </ul>
-            <p>The uninstall puts back whatever the installer moved aside (for example another UE4SS it found). Files it didn't write, such as mods added later and UE4SS's logs, aren't deleted. If the installer found no UE4SS, or replaced one, they move into a folder <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. If it found this same UE4SS already there, it removes only what it installed and leaves the rest where it is.</p>
+            <p>Uninstalling restores any files backed up during installation, including a previous UE4SS installation. Files that the installer did not create, such as mods installed later and UE4SS logs, are preserved.</p>
+            <p>If the installer installed or replaced UE4SS, these files are moved to <code>ue4ss-leftovers-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. If the installer reused an existing copy of the bundled UE4SS, it removes only the files it installed and leaves the remaining files in place.</p>
           </li>
           <li class="step">
-            <p class="step-cmd"><span aria-hidden="true">operator@facility:~/install$ </span>guide help</p>
-            <h2>Common problems</h2>
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide help</p>
+            <h2 id="troubleshooting">Troubleshooting</h2>
             <dl class="problems">
-              <dt>It stops with <q>unexpected failure: Access to the path ... is denied</q></dt>
-              <dd>Windows didn't let it write to the game folder. Close the window, right-click <code>Install-NNMods.exe</code> and choose <span class="ui">Run as administrator</span>.</dd>
+              <dt>Access to the game folder is denied</dt>
+              <dd>If the installer reports <q>unexpected failure: Access to the path ... is denied</q>, it could not write to the game folder. Check that your Windows account has write access to the Steam installation directory. If elevated permissions are required, verify the installer first, then close it, right-click <code>Install-NNMods.exe</code>, and select <span class="ui">Run as administrator</span>.</dd>
               <dt>Another UE4SS or mod loader is already installed</dt>
-              <dd>The mods need exactly the UE4SS the installer brings. It asks before moving the other one into a backup folder, <code>ue4ss-backup-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. Answer <span class="ui">Yes</span> to go on (<span class="ui">No</span> changes nothing). Uninstalling puts the old one back.</dd>
-              <dt>It says <q>the game is running</q></dt>
-              <dd>Close the game, then run the installer again.</dd>
-              <dt>It says the game's files are <q>in use by another program</q></dt>
-              <dd>Steam is probably updating or verifying the game, or antivirus is scanning it. Wait until that has finished, then run the installer again.</dd>
+              <dd>These mods require the bundled version of UE4SS. The installer asks for permission before moving the existing installation to <code>ue4ss-backup-&lt;date&gt;\</code> next to <code>NuclearNightmare\</code>. Select <span class="ui">Yes</span> to proceed or <span class="ui">No</span> to leave the installation unchanged. Uninstalling the base pack restores the previous installation.</dd>
+              <dt>The game is running</dt>
+              <dd>If the installer reports <q>the game is running</q>, close the game, then run the installer again.</dd>
+              <dt>Game files are in use by another program</dt>
+              <dd>If the installer reports that files are <q>in use by another program</q>, Steam may be updating or verifying the game, or antivirus may be scanning it. Wait until that has finished, then run the installer again.</dd>
               <dt>Antivirus flags the installer</dt>
-              <dd>That happens by mistake to small programs that aren't code-signed. Check its SHA-256 first (see <a href="safety/">how downloads stay safe</a>). Or use the plain-text script instead: the release page also has the base pack zip, <code>base-&lt;version&gt;.zip</code>, whose <code>README.txt</code> (section 1) explains how to run the <code>Install-NNMods.ps1</code> inside it.</dd>
+              <dd>Unsigned installers can trigger false positives, but an antivirus detection should still be investigated. Check the installer's SHA-256 hash (see <a href="safety/">download verification</a>). A matching hash does not establish that the file is safe. If the detection remains unexplained, do not run the installer. If you prefer to inspect the installation script yourself, the project also supports manual installation. See section 1 of <code>README.txt</code> in <code>base-&lt;version&gt;.zip</code> on the release page. The script, <code>Install-NNMods.ps1</code>, is included in the archive and should also be verified before use.</dd>
               <dt><q>The installer stopped unexpectedly.</q></dt>
-              <dd>Click <span class="ui">Open log folder</span>: it opens <code>%LOCALAPPDATA%\nn-mods-installer\</code>, which holds <code>installer.log</code>, the log of the last run. Report the problem, with that log, under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>.</dd>
-              <dt>No <span class="ui">MANAGE MODS</span> on the title screen</dt>
-              <dd>The mods aren't installed, UE4SS is switched off, or mods are turned off. Close the game and run the installer again (if mods are turned off, choose <span class="ui">Turn mods on</span>).</dd>
+              <dd>Click <span class="ui">Open log folder</span> to open <code>%LOCALAPPDATA%\nn-mods-installer\</code>. The <code>installer.log</code> file contains the output from the most recent run. Review the log for personal information before attaching it to a report under <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>.</dd>
+              <dt><span class="ui">MANAGE MODS</span> is missing from the title screen</dt>
+              <dd>The base pack may not be installed, or UE4SS or mods may be disabled. Close the game and run the installer again. If mods are disabled, select <span class="ui">Turn mods on</span>.</dd>
             </dl>
           </li>
         </ol>

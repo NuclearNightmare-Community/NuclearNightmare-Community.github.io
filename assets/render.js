@@ -7,14 +7,14 @@ import { SCOPES } from './catalog.js';
 const SCOPE_KEYS_ALL = Object.freeze(Object.keys(SCOPES));
 
 export const MESSAGES = Object.freeze({
-  loading: 'Loading the mod list…',
-  empty: 'No mods are published yet.',
-  unreachable: "The mod list couldn't be loaded right now. Try again later.",
-  'too-large': 'The catalog is too large to show.',
-  malformed: "The mod list couldn't be read.",
-  newer: 'The catalog uses a newer format than this site understands.',
-  'no-match': 'No mods match.',
-  'unknown-id': "That mod isn't in the catalog.",
+  loading: 'Loading the mod catalog…',
+  empty: 'No mods have been published yet.',
+  unreachable: 'Unable to load the mod catalog. Please try again later.',
+  'too-large': 'The mod catalog exceeds the supported size limit.',
+  malformed: 'Unable to read the mod catalog.',
+  newer: 'The catalog uses a newer format that this website does not support.',
+  'no-match': 'No mods match your search or filters.',
+  'unknown-id': 'This mod could not be found in the catalog.',
 });
 
 function el(doc, tag, className, text) {
@@ -114,12 +114,12 @@ export function renderList(doc, view, mods) {
     if (mod.categories.length) li.appendChild(categoryList(doc, mod));
     const v = mod.newest;
     li.appendChild(scopeLine(doc, v.scope));
-    li.appendChild(el(doc, 'p', 'version', `Version ${v.version || 'unknown'} · For ${gameText(v)}`));
+    li.appendChild(el(doc, 'p', 'version', `Version ${v.version || 'unknown'} · Game version ${gameText(v)}`));
     const links = el(doc, 'p', 'links');
     links.appendChild(downloadCell(doc, v, `Download ${v.version}`));
     if (mod.sourceUrl) {
       links.appendChild(doc.createTextNode(' '));
-      links.appendChild(link(doc, mod.sourceUrl, 'Source', 'source'));
+      links.appendChild(link(doc, mod.sourceUrl, 'Source code', 'source'));
     }
     li.appendChild(links);
     ul.appendChild(li);
@@ -137,12 +137,12 @@ export function renderDetail(doc, view, mod, updated) {
   if (mod.categories.length) article.appendChild(categoryList(doc, mod));
   const v = mod.newest;
   article.appendChild(scopeLine(doc, v.scope));
-  article.appendChild(el(doc, 'p', 'version', `Newest version ${v.version || 'unknown'} · For ${gameText(v)}`));
+  article.appendChild(el(doc, 'p', 'version', `Latest version ${v.version || 'unknown'} · Game version ${gameText(v)}`));
   const links = el(doc, 'p', 'links');
   links.appendChild(downloadCell(doc, v, `Download ${v.version}`));
   if (mod.sourceUrl) {
     links.appendChild(doc.createTextNode(' '));
-    links.appendChild(link(doc, mod.sourceUrl, 'Source', 'source'));
+    links.appendChild(link(doc, mod.sourceUrl, 'Source code', 'source'));
   }
   article.appendChild(links);
 
@@ -150,7 +150,7 @@ export function renderDetail(doc, view, mod, updated) {
   const table = el(doc, 'table', 'versions');
   const thead = doc.createElement('thead');
   const hr = doc.createElement('tr');
-  for (const h of ['Version', 'Date', 'Game', 'Scope', 'Download', 'Release notes']) hr.appendChild(el(doc, 'th', null, h));
+  for (const h of ['Version', 'Release date', 'Game version', 'Scope', 'Download', 'Release notes']) hr.appendChild(el(doc, 'th', null, h));
   thead.appendChild(hr);
   table.appendChild(thead);
   const tbody = doc.createElement('tbody');
@@ -174,7 +174,7 @@ export function renderDetail(doc, view, mod, updated) {
   scroller.appendChild(table);
   article.appendChild(scroller);
   if (mod.versionsOmitted > 0) {
-    article.appendChild(el(doc, 'p', 'note', `${mod.versionsOmitted} older ${mod.versionsOmitted === 1 ? 'version is' : 'versions are'} not shown.`));
+    article.appendChild(el(doc, 'p', 'note', `${mod.versionsOmitted} older ${mod.versionsOmitted === 1 ? 'version is' : 'versions are'} omitted.`));
   }
   if (updated) article.appendChild(el(doc, 'p', 'updated', `Catalog updated ${updated}`));
   view.replaceChildren(article);
@@ -186,7 +186,7 @@ export function renderMessage(doc, view, kind) {
   const p = el(doc, 'p', 'message', text);
   if (kind === 'unknown-id') {
     p.appendChild(doc.createTextNode(' '));
-    p.appendChild(link(doc, './', 'Back to the mod list'));
+    p.appendChild(link(doc, './', 'Back to all mods'));
   }
   view.replaceChildren(p);
 }
@@ -195,10 +195,10 @@ export function renderMessage(doc, view, kind) {
 export function renderNotes(doc, view, result) {
   const parts = [];
   if (result.truncated > 0) {
-    parts.push(el(doc, 'p', 'note', `${result.mods.length} mods are shown; ${result.truncated} more ${result.truncated === 1 ? 'is' : 'are'} not shown.`));
+    parts.push(el(doc, 'p', 'note', `The catalog display is limited to ${result.mods.length} mods. ${result.truncated} additional ${result.truncated === 1 ? 'mod is' : 'mods are'} not displayed.`));
   }
   if (result.skipped > 0) {
-    parts.push(el(doc, 'p', 'note', `${result.skipped} catalog ${result.skipped === 1 ? "entry couldn't be read and was" : "entries couldn't be read and were"} skipped.`));
+    parts.push(el(doc, 'p', 'note', `${result.skipped} unreadable catalog ${result.skipped === 1 ? 'entry was' : 'entries were'} skipped.`));
   }
   view.replaceChildren(...parts);
 }
