@@ -5,11 +5,11 @@ import { modsPage } from './fakedom.mjs';
 import { assertSafeTree, dist, distNames, fakeFetch, linksOf, schema2, textsOf, toOrg } from './helpers.mjs';
 
 const MESSAGE_TEXT = {
-  empty: 'No mods are published yet.',
-  unreachable: "The mod list couldn't be loaded right now. Try again later.",
-  'too-large': 'The catalog is too large to show.',
-  malformed: "The mod list couldn't be read.",
-  newer: 'The catalog uses a newer format than this site understands.',
+  empty: 'No mods have been published yet.',
+  unreachable: 'Unable to load the mod catalog. Please try again later.',
+  'too-large': 'The mod catalog exceeds the supported size limit.',
+  malformed: 'Unable to read the mod catalog.',
+  newer: 'The catalog uses a newer format that this website does not support.',
 };
 
 async function run(fetchFn, search = '', opts = {}) {
@@ -32,10 +32,10 @@ test('fetches /catalog/index.json with no-cache', async () => {
   assert.equal($('list-view').hidden, false);
   assert.equal($('detail-view').hidden, true);
   assert.deepEqual(textsOf($('mod-list'), 'mod-name'), ['Map Markers']);
-  assert.equal($('status').textContent, '1 mod.');
+  assert.equal($('status').textContent, '1 mod');
 });
 
-test('the empty live catalog shows "No mods are published yet." and no error', async () => {
+test('the empty live catalog shows "No mods have been published yet." and no error', async () => {
   const { state, $ } = await run(fakeFetch('{"schema":1,"serial":1,"issued":"2026-11-20T00:00:00Z","game_builds":[],"packages":[]}'));
   assert.deepEqual(state, { mode: 'list', kind: 'empty' });
   assert.equal($('status').textContent, MESSAGE_TEXT.empty);
@@ -119,7 +119,7 @@ test('newer format', async () => {
   assert.equal($('status').textContent, MESSAGE_TEXT.newer);
 });
 
-test('search and category filter keep only matching rows; none left shows "No mods match."', async () => {
+test('search and category filter keep only matching rows; none left shows "No mods match your search or filters."', async () => {
   const base = schema2().packages[0];
   const body = JSON.stringify({ ...schema2(), packages: [
     { ...base, id: 'nuclearnightmare-community.hud-clock', name: 'HudClock', displayName: 'HUD Clock', description: 'Shows the time.', categories: ['ui', 'qol'] },
@@ -131,7 +131,7 @@ test('search and category filter keep only matching rows; none left shows "No mo
   $('search').value = 'hud clock';
   $('search').dispatch('input');
   assert.deepEqual(names(), ['HUD Clock']);
-  assert.equal($('status').textContent, '1 of 2 mods match.');
+  assert.equal($('status').textContent, 'Showing 1 of 2 mods');
   $('search').value = '';
   $('category').value = 'audio';
   $('category').dispatch('change');
@@ -139,12 +139,12 @@ test('search and category filter keep only matching rows; none left shows "No mo
   $('search').value = 'hud';
   $('search').dispatch('input');
   assert.deepEqual(names(), []);
-  assert.equal($('status').textContent, 'No mods match.');
+  assert.equal($('status').textContent, 'No mods match your search or filters.');
   $('search').value = '';
   $('category').value = '';
   $('category').dispatch('change');
   assert.deepEqual(names(), ['HUD Clock', 'Whistle Emote Mute']);
-  assert.equal($('status').textContent, '2 mods.');
+  assert.equal($('status').textContent, '2 mods');
 });
 
 test('over-long: 500 rows and a note for the rest; skipped entries are counted', async () => {
@@ -152,7 +152,7 @@ test('over-long: 500 rows and a note for the rest; skipped entries are counted',
   const body = JSON.stringify({ schema: 2, packages: [...Array.from({ length: 10000 }, (_, i) => tiny(i)), { id: 3 }, { kind: 'mod' }] });
   const { $ } = await run(fakeFetch(body));
   assert.equal($('mod-list').children[0].children.length, 500);
-  assert.deepEqual(textsOf($('notes'), 'note'), ['500 mods are shown; 9500 more are not shown.', "1 catalog entry couldn't be read and was skipped."]);
+  assert.deepEqual(textsOf($('notes'), 'note'), ['The catalog display is limited to 500 mods. 9500 additional mods are not displayed.', '1 unreadable catalog entry was skipped.']);
 });
 
 test('detail view: ?id= picks the mod case-insensitively; the id is never echoed', async () => {
@@ -170,8 +170,8 @@ test('unknown id: "That mod isn\'t in the catalog." with a link back; hostile id
   for (const q of ['?id=nope', '?id=%3Cscript%3Ealert(1)%3C%2Fscript%3E', '?id=' + 'x'.repeat(10000), '?id=', '?id=__proto__']) {
     const { state, $, doc } = await run(fakeFetch(toOrg(dist('ok-schema2'))), q);
     assert.equal(state.kind, 'unknown-id', q.slice(0, 30));
-    assert.equal($('detail').textContent, "That mod isn't in the catalog. Back to the mod list");
-    assert.deepEqual(linksOf($('detail')), [{ text: 'Back to the mod list', href: './' }]);
+    assert.equal($('detail').textContent, 'This mod could not be found in the catalog. Back to all mods');
+    assert.deepEqual(linksOf($('detail')), [{ text: 'Back to all mods', href: './' }]);
     assert.ok(!doc.body.textContent.includes('script') && !doc.body.textContent.includes('xxxx'));
   }
 });
@@ -207,7 +207,7 @@ test('a package whose id has a lone surrogate is skipped; the rest of the list r
   const { state, $ } = await run(fakeFetch(body));
   assert.equal(state.kind, 'list');
   assert.deepEqual(textsOf($('mod-list'), 'mod-name'), ['Map Markers']);
-  assert.deepEqual(textsOf($('notes'), 'note'), ["1 catalog entry couldn't be read and was skipped."]);
+  assert.deepEqual(textsOf($('notes'), 'note'), ['1 unreadable catalog entry was skipped.']);
 });
 
 test('the prompt path names the mod on its page (canonical id, as text); the list and unknown ids keep the page path', async () => {

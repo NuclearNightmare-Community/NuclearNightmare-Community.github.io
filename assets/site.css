@@ -562,8 +562,8 @@ main:focus { outline: none; }
     text-transform: uppercase;
   }
   .versions td:nth-child(1)::before { content: "Version"; }
-  .versions td:nth-child(2)::before { content: "Date"; }
-  .versions td:nth-child(3)::before { content: "Game"; }
+  .versions td:nth-child(2)::before { content: "Release date"; }
+  .versions td:nth-child(3)::before { content: "Game version"; }
   .versions td:nth-child(4)::before { content: "Scope"; }
   .versions td:nth-child(5)::before { content: "Download"; }
   .versions td:nth-child(6)::before { content: "Notes"; }

@@ -31,11 +31,11 @@ test('schema 2 row: name link, description, categories, scope, version, game, do
   assert.equal(icons[0].getAttribute('aria-hidden'), 'true');
   assert.equal(icons[0].childNodes.length, 0, 'the icon is drawn by CSS and has no text');
   assert.ok(![...view.walk()].some((e) => e.tagName === 'img' || e.hasAttribute('src')));
-  assert.equal(textsOf(view, 'version')[0], 'Version 0.1.0 · For V8.1.2 (build 26193463)');
+  assert.equal(textsOf(view, 'version')[0], 'Version 0.1.0 · Game version V8.1.2 (build 26193463)');
   assert.deepEqual(linksOf(view), [
     { text: 'Map Markers', href: '?id=nuclearnightmare-community.markers' },
     { text: 'Download 0.1.0', href: 'https://github.com/NuclearNightmare-Community/markers/releases/download/v0.1.0/markers-0.1.0.zip' },
-    { text: 'Source', href: 'https://github.com/NuclearNightmare-Community/markers' },
+    { text: 'Source code', href: 'https://github.com/NuclearNightmare-Community/markers' },
   ]);
 });
 
@@ -98,7 +98,7 @@ test('detail page: id, version history table, release notes, catalog date and th
   assert.equal(table.parentNode.getAttribute('class'), 'versions-scroll', 'the table scrolls inside a div, keeping its table semantics');
   const rows = [...view.walk()].filter((e) => e.tagName === 'tr').map((tr) => tr.children.map((c) => c.textContent));
   assert.deepEqual(rows, [
-    ['Version', 'Date', 'Game', 'Scope', 'Download', 'Release notes'],
+    ['Version', 'Release date', 'Game version', 'Scope', 'Download', 'Release notes'],
     ['0.2.0', '2026-11-01', 'V8.1.2 (build 26193463)', 'Host and players', 'Download', 'Release notes'],
     ['0.1.0', '2026-10-01', 'V8.1.2 (build 26193463)', 'Just you', 'No download available', 'Release notes'],
   ]);
@@ -121,7 +121,7 @@ test('detail page notes versions left out', () => {
   const { doc, view } = fresh();
   renderDetail(doc, view, r.mods[0], null);
   assert.equal([...view.walk()].filter((e) => e.tagName === 'tr').length, 51);
-  assert.deepEqual(textsOf(view, 'note'), ['10 older versions are not shown.']);
+  assert.deepEqual(textsOf(view, 'note'), ['10 older versions are omitted.']);
   assert.deepEqual(textsOf(view, 'updated'), []);
 });
 
@@ -134,25 +134,25 @@ test('messages: fixed text by kind; unknown-id links back; an unknown kind falls
   }
   const { doc, view } = fresh();
   renderMessage(doc, view, 'unknown-id');
-  assert.deepEqual(linksOf(view), [{ text: 'Back to the mod list', href: './' }]);
-  assert.equal(view.textContent, "That mod isn't in the catalog. Back to the mod list");
+  assert.deepEqual(linksOf(view), [{ text: 'Back to all mods', href: './' }]);
+  assert.equal(view.textContent, 'This mod could not be found in the catalog. Back to all mods');
   const f = fresh();
   renderMessage(f.doc, f.view, '__proto__');
   assert.equal(f.view.textContent, MESSAGES.malformed);
-  assert.equal(MESSAGES.empty, 'No mods are published yet.');
-  assert.equal(MESSAGES.unreachable, "The mod list couldn't be loaded right now. Try again later.");
-  assert.equal(MESSAGES['too-large'], 'The catalog is too large to show.');
-  assert.equal(MESSAGES.malformed, "The mod list couldn't be read.");
-  assert.equal(MESSAGES.newer, 'The catalog uses a newer format than this site understands.');
-  assert.equal(MESSAGES['no-match'], 'No mods match.');
+  assert.equal(MESSAGES.empty, 'No mods have been published yet.');
+  assert.equal(MESSAGES.unreachable, 'Unable to load the mod catalog. Please try again later.');
+  assert.equal(MESSAGES['too-large'], 'The mod catalog exceeds the supported size limit.');
+  assert.equal(MESSAGES.malformed, 'Unable to read the mod catalog.');
+  assert.equal(MESSAGES.newer, 'The catalog uses a newer format that this website does not support.');
+  assert.equal(MESSAGES['no-match'], 'No mods match your search or filters.');
 });
 
 test('notes count skipped entries and mods not shown', () => {
   const { doc, view } = fresh();
   renderNotes(doc, view, { mods: new Array(500), skipped: 2, truncated: 9500 });
-  assert.deepEqual(textsOf(view, 'note'), ['500 mods are shown; 9500 more are not shown.', "2 catalog entries couldn't be read and were skipped."]);
+  assert.deepEqual(textsOf(view, 'note'), ['The catalog display is limited to 500 mods. 9500 additional mods are not displayed.', '2 unreadable catalog entries were skipped.']);
   renderNotes(doc, view, { mods: [], skipped: 1, truncated: 0 });
-  assert.deepEqual(textsOf(view, 'note'), ["1 catalog entry couldn't be read and was skipped."]);
+  assert.deepEqual(textsOf(view, 'note'), ['1 unreadable catalog entry was skipped.']);
   renderNotes(doc, view, { mods: [], skipped: 0, truncated: 0 });
   assert.equal(view.children.length, 0);
 });

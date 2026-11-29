@@ -59,7 +59,8 @@ test('every page has the CSP meta, the footer notice, and no inline script, styl
     assert.ok(!/\ssrc="(https?:)?\/\//.test(html), `${p}: third-party script or image`);
     assert.ok(!/<link[^>]*href="(https?:)?\/\//.test(html), `${p}: third-party stylesheet or icon`);
     for (const m of html.matchAll(/<a\s[^>]*href="((?:https?:)?\/\/[^"]*)"/g)) {
-      assert.ok(m[1].startsWith('https://github.com/NuclearNightmare-Community/'), `${p}: off-site link ${m[1]}`);
+      // Our own repositories, and UE4SS's official one (the base pack ships it; user 2026-11-28).
+      assert.ok(m[1].startsWith('https://github.com/NuclearNightmare-Community/') || m[1] === 'https://github.com/UE4SS-RE/RE-UE4SS', `${p}: off-site link ${m[1]}`);
     }
   }
 });
@@ -162,10 +163,10 @@ test('the home page leads with the installer download, then the guide and the mo
 test('the install guide walks through the release flow in order, quoting the screens exactly', () => {
   const html = read('install/index.html');
   assert.ok(!/class="pending"/.test(html));
-  const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd"><span aria-hidden="true">operator@facility:~\/install\$ <\/span>guide ([a-z-]+)<\/p>\s*<h2>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
+  const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd" aria-hidden="true"><span>operator@facility:~\/install\$ <\/span>guide ([a-z-]+)<\/p>\s*<h2(?: id="[a-z-]+")?>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(steps, [
     ['download', 'Download the installer'], ['run', 'Run the installer'], ['add', 'Add a mod'],
-    ['update', 'Update'], ['remove', 'Uninstall'], ['help', 'Common problems'],
+    ['update', 'Update'], ['remove', 'Uninstall or disable mods'], ['help', 'Troubleshooting'],
   ]);
   assert.equal((html.match(/<li class="step">/g) ?? []).length, 6);
   assert.ok(html.includes(`href="${EXE}"`) && html.includes(`href="${RELEASE}"`));
@@ -193,13 +194,13 @@ test('the safety page explains the catalog, hashes and revocations, and shows ev
   const t = text(main(html));
   for (const phrase of [
     'Get-FileHash .\\Install-NNMods.exe -Algorithm SHA256', 'minisign -Vm index.json -P', 'minisign -Vm revoked.json -P',
-    'Signature and comment signature verified', 'REVOKED', 'UPDATE TO', 'UNINSTALL', 'checks no signatures', 'nuclearnightmare-community.base-installer',
+    'Signature and comment signature verified', 'REVOKED', 'UPDATE TO', 'UNINSTALL', 'does not verify catalog signatures', 'nuclearnightmare-community.base-installer',
   ]) assert.ok(t.includes(phrase), `safety page: ${phrase}`);
   assert.ok(html.includes('href="../../catalog/index.json"'), 'the catalog, same-origin');
   assert.ok(html.includes('href="../"'), 'links back to the install guide');
   const { keys } = JSON.parse(readFileSync(join(FIXTURES, 'keys.json'), 'utf8'));
   assert.deepEqual(keys.map((k) => k.role), ['release', 'backup', 'revoke']);
-  const label = { release: 'Release key', backup: 'Backup release key', revoke: 'Revoke key' };
+  const label = { release: 'Release key', backup: 'Backup release key', revoke: 'Revocation key' };
   const listed = [...html.match(/<dl class="keys">([\s\S]*?)<\/dl>/)[1].matchAll(/<dt>([^<]*)<span class="key-name">([^<]*)<\/span><\/dt>\s*<dd><code>([^<]*)<\/code><\/dd>/g)]
     .map((m) => ({ label: m[1].trim(), name: m[2], key: m[3] }));
   assert.deepEqual(listed, keys.map((k) => ({ label: label[k.role], name: k.name, key: k.key })));
