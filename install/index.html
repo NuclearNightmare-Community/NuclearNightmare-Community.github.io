@@ -55,6 +55,20 @@
             <p class="note">The installer does not launch the game or download any files. All installation files are included.</p>
           </li>
           <li class="step">
+            <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide linux</p>
+            <h2 id="linux">Linux and Steam Deck</h2>
+            <p>The game and the mods run under Proton, but <code>Install-NNMods.exe</code> cannot run there. Use the installer script instead: <a class="btn solid" href="https://github.com/NuclearNightmare-Community/base/releases/latest/download/nn-mods-install.sh">Download nn-mods-install.sh</a></p>
+            <p>It needs only bash, python3, curl and openssl (all present on SteamOS and Linux Mint), runs from your home folder without root, and changes nothing outside the game folder. It is new and has not yet been tried on real hardware, so please <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">report</a> how it goes. The <a href="https://github.com/NuclearNightmare-Community/base/releases/latest">release page</a> also has <code>nn-mods-install_&lt;version&gt;_all.deb</code> (the same script as a package for Linux Mint, Ubuntu and Debian; <code>sudo apt install ./nn-mods-install_&lt;version&gt;_all.deb</code>, then run <code>nn-mods-install</code>).</p>
+            <ol class="step-list">
+              <li>Start the game once from Steam so Proton sets it up, then close it.</li>
+              <li><strong>Linux:</strong> open a terminal in the folder where you saved the script and run <code>bash nn-mods-install.sh</code>. It finds the game (also in Flatpak Steam and on an SD card), downloads the base pack for your game version, checks the catalog's signature and the download's SHA-256, and asks <q>Install now?</q> before it changes anything. Answer <span class="ui">y</span>.</li>
+              <li><strong>Steam Deck:</strong> switch to Desktop Mode, open Konsole in the folder with the script and run <code>bash nn-mods-install.sh --install-launcher</code> once. After that, double-click <span class="ui">Nuclear Nightmare Mods Installer</span> on the desktop (or in the application menu); it opens a terminal that runs the installer. Answer <span class="ui">y</span>.</li>
+              <li>Set the launch option, which the installer prints at the end (Steam's own settings stay yours): <code>WINEDLLOVERRIDES="dwmapi=n,b" %command%</code>. On Linux, right-click the game in Steam, open <span class="ui">Properties</span> &gt; <span class="ui">Launch Options</span>. On the Deck, switch to Gaming Mode, open the game, press the gear button, then <span class="ui">Properties</span> &gt; <span class="ui">Launch Options</span>.</li>
+              <li>Start the game. <span class="ui">MANAGE MODS</span> appears on the title menu; add mods there as described below.</li>
+            </ol>
+            <p><strong>Uninstall:</strong> run <code>bash nn-mods-install.sh --uninstall</code>. It also removes the mods you added in the game, and puts back what it backed up. Then remove the launch option. <code>--find</code> only shows where the game was found, and <code>--game-dir "&lt;folder holding NuclearNightmare/&gt;"</code> names it when it cannot be found.</p>
+          </li>
+          <li class="step">
             <p class="step-cmd" aria-hidden="true"><span>operator@facility:~/install$ </span>guide add</p>
             <h2 id="add">Add a mod</h2>
             <ol class="step-list">

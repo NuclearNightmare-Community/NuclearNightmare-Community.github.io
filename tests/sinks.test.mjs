@@ -165,10 +165,10 @@ test('the install guide walks through the release flow in order, quoting the scr
   assert.ok(!/class="pending"/.test(html));
   const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd" aria-hidden="true"><span>operator@facility:~\/install\$ <\/span>guide ([a-z-]+)<\/p>\s*<h2(?: id="[a-z-]+")?>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(steps, [
-    ['download', 'Download the installer'], ['run', 'Run the installer'], ['add', 'Add a mod'],
+    ['download', 'Download the installer'], ['run', 'Run the installer'], ['linux', 'Linux and Steam Deck'], ['add', 'Add a mod'],
     ['update', 'Update'], ['remove', 'Uninstall or disable mods'], ['help', 'Troubleshooting'],
   ]);
-  assert.equal((html.match(/<li class="step">/g) ?? []).length, 6);
+  assert.equal((html.match(/<li class="step">/g) ?? []).length, 7);
   assert.ok(html.includes(`href="${EXE}"`) && html.includes(`href="${RELEASE}"`));
   const t = text(main(html));
   for (const phrase of [
@@ -181,6 +181,11 @@ test('the install guide walks through the release flow in order, quoting the scr
   const add = text(html.match(/guide add<\/p>([\s\S]*?)<\/li>\s*<li class="step">/)[1]);
   const at = ['MANAGE MODS', 'BROWSE', 'INSTALL', 'RESTART NOW'].map((w) => add.indexOf(w));
   assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), `add step order ${at}`);
+  // The Linux and Steam Deck step: the script asset, the launcher, the launch option in both modes, the uninstall.
+  const linux = text(html.match(/guide linux<\/p>([\s\S]*?)<\/li>\s*<li class="step">/)[1]);
+  for (const phrase of ['bash nn-mods-install.sh', '--install-launcher', 'Nuclear Nightmare Mods Installer', 'Gaming Mode', 'Desktop Mode', 'Launch Options',
+    'WINEDLLOVERRIDES="dwmapi=n,b" %command%', '--uninstall', 'Flatpak', 'SD card']) assert.ok(linux.includes(phrase), `linux step: ${phrase}`);
+  assert.ok(html.includes('href="https://github.com/NuclearNightmare-Community/base/releases/latest/download/nn-mods-install.sh"'));
   // Uninstall is by running the exe again, never by command line.
   assert.ok(!/-Uninstall/.test(html));
   assert.ok(html.includes('href="safety/"'));
