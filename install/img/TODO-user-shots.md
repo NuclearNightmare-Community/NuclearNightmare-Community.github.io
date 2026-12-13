@@ -9,7 +9,6 @@ No personal data: use a throwaway Windows account, crop to the dialog, check the
 | File | Show | Crop |
 |------|------|------|
 | `windows-protected.png` | Double-click `Install-NNMods.exe`; the blue "Windows protected your PC" window with **More info** clicked, so the **Run anyway** button is visible | the dialog only, about 500 px wide |
-| `browser-warning.png` | Edge's (or Chrome's) download bar/pop-up that asks whether to keep `Install-NNMods.exe` (**Keep**) | the pop-up and the file name, not the whole window or the profile picture |
 
 Retake after the installer's wording changes (distribution story 19 changes what the installer finds and may change
 what it prints): `step2-ask.png` and `step2-done.png` come from the VM run of 2026-12-13 against installer 0.11.0
