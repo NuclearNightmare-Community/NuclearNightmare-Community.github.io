@@ -164,11 +164,19 @@ test('the install guide walks through the release flow in order, quoting the scr
   const html = read('install/index.html');
   assert.ok(!/class="pending"/.test(html));
   const steps = [...html.matchAll(/<li class="step">\s*<p class="step-cmd" aria-hidden="true"><span>operator@facility:~\/install\$ <\/span>guide ([a-z-]+)<\/p>\s*<h2(?: id="[a-z-]+")?>([^<]*)<\/h2>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(steps, [
-    ['download', 'Download the installer'], ['run', 'Run the installer'], ['linux', 'Linux and Steam Deck'], ['add', 'Add a mod'],
-    ['update', 'Update'], ['remove', 'Uninstall or disable mods'], ['help', 'Troubleshooting'],
+  // Three simple steps on top, each with a figure; everything else is a collapsed section below (user, 2026-12-13).
+  assert.deepEqual(steps, [['download', '1. Download the installer'], ['run', '2. Run it'], ['start', '3. Start the game']]);
+  assert.equal((html.match(/<li class="step">/g) ?? []).length, 3);
+  for (const li of html.split('<li class="step">').slice(1, 4)) assert.ok(/<figure class="shot">/.test(li), 'each step has a figure');
+  const more = [...html.matchAll(/<details class="more" id="([a-z-]+)">\s*<summary><span class="step-cmd" aria-hidden="true">operator@facility:~\/install\$ guide ([a-z-]+)<\/span> <span class="more-title">([^<]*)<\/span>/g)].map((m) => [m[1], m[2], m[3]]);
+  assert.deepEqual(more, [
+    ['add', 'add', 'Add a mod'], ['update', 'update', 'Update'], ['uninstall', 'remove', 'Uninstall or disable mods'],
+    ['troubleshooting', 'help', 'Troubleshooting'], ['linux', 'linux', 'Linux and Steam Deck'],
   ]);
-  assert.equal((html.match(/<li class="step">/g) ?? []).length, 7);
+  // A figure is an image with a size and alt text from the site's own img/ folder, or a marked placeholder.
+  for (const m of html.matchAll(/<img\b[^>]*>/g)) {
+    assert.ok(/ src="img\/[a-z0-9-]+\.(png|webp)"/.test(m[0]) && / width="\d+"/.test(m[0]) && / height="\d+"/.test(m[0]) && / alt="[^"]+"/.test(m[0]), `img attributes: ${m[0]}`);
+  }
   assert.ok(html.includes(`href="${EXE}"`) && html.includes(`href="${RELEASE}"`));
   const t = text(main(html));
   for (const phrase of [
@@ -178,11 +186,11 @@ test('the install guide walks through the release flow in order, quoting the scr
     '%LOCALAPPDATA%\\nn-mods-installer\\', 'Open log folder', 'The installer stopped unexpectedly.',
   ]) assert.ok(t.includes(phrase), `install guide: ${phrase}`);
   // The add step's order: MANAGE MODS, BROWSE, INSTALL, RESTART NOW.
-  const add = text(html.match(/guide add<\/p>([\s\S]*?)<\/li>\s*<li class="step">/)[1]);
+  const add = text(html.match(/<details class="more" id="add">([\s\S]*?)<\/details>/)[1]);
   const at = ['MANAGE MODS', 'BROWSE', 'INSTALL', 'RESTART NOW'].map((w) => add.indexOf(w));
   assert.ok(at.every((i, k) => i >= 0 && (k === 0 || i > at[k - 1])), `add step order ${at}`);
   // The Linux and Steam Deck step: the script asset, the launcher, the launch option in both modes, the uninstall.
-  const linux = text(html.match(/guide linux<\/p>([\s\S]*?)<\/li>\s*<li class="step">/)[1]);
+  const linux = text(html.match(/<details class="more" id="linux">([\s\S]*?)<\/details>/)[1]);
   for (const phrase of ['bash nn-mods-install.sh', '--install-launcher', 'Nuclear Nightmare Mods Installer', 'Gaming Mode', 'Desktop Mode', 'Launch Options',
     'WINEDLLOVERRIDES="dwmapi=n,b" %command%', '--uninstall', 'Flatpak', 'SD card']) assert.ok(linux.includes(phrase), `linux step: ${phrase}`);
   assert.ok(html.includes('href="https://github.com/NuclearNightmare-Community/base/releases/latest/download/nn-mods-install.sh"'));
@@ -230,12 +238,18 @@ test('the favicon is our own plain SVG', () => {
 const FONT_FILES = ['assets/fonts/OFL-IBM-Plex-Mono.txt', 'assets/fonts/OFL-Saira.txt', 'assets/fonts/ibm-plex-mono-bold.woff2',
   'assets/fonts/ibm-plex-mono-regular.woff2', 'assets/fonts/saira-var.woff2'];
 
-test('the published files hold only our two fonts (with their licences) and no image but our SVGs', () => {
+// The install page's screenshots (user, 2026-12-13): the installer's own windows, the release page and a crop of the title
+// menu, all taken in the test VM; the file names are fixed here so no other image slips in. TODO-user-shots.md lists the
+// Windows dialogs the user still has to take.
+const INSTALL_IMAGES = ['install/img/step1-download.png', 'install/img/step2-ask.png', 'install/img/step2-done.png', 'install/img/step3-title.png'];
+
+test('the published files hold only our two fonts (with their licences) and no image but our SVGs and the install screenshots', () => {
   const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
   const files = ['index.html', ...walk('mods'), ...walk('install'), ...walk('assets')];
   assert.ok(files.includes('install/safety/index.html'));
   assert.deepEqual(files.filter((f) => f.startsWith('assets/fonts/')).sort(), FONT_FILES);
-  for (const f of files.filter((x) => !x.startsWith('assets/fonts/'))) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
+  assert.deepEqual(files.filter((f) => f.endsWith('.png')).sort(), INSTALL_IMAGES);
+  for (const f of files.filter((x) => !x.startsWith('assets/fonts/') && !INSTALL_IMAGES.includes(x) && x !== 'install/img/TODO-user-shots.md')) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
   assert.deepEqual(files.filter((f) => f.endsWith('.svg')).sort(), [
     'assets/favicon.svg', 'assets/scope/both.svg', 'assets/scope/client.svg', 'assets/scope/host-plus.svg', 'assets/scope/host.svg', 'assets/scope/unknown.svg',
   ]);

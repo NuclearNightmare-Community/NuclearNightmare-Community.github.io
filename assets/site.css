@@ -797,3 +797,27 @@ q { color: var(--text-soft); }
 .problems dt, .keys dt {
   font-stretch: var(--label-stretch);
 }
+
+/* ---------- Install: simple steps, figures and collapsed sections ---------- */
+.lead { font-size: 1.1rem; max-width: 48rem; }
+.shot { margin: 8px 0 10px; display: grid; gap: 6px; }
+.shot-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 8px; align-items: start; }
+.shot img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); background: var(--surface-2); }
+.shot figcaption { color: var(--text-soft); font-size: 0.9rem; }
+.shot-placeholder {
+  display: grid; place-items: center; text-align: center; min-height: 9rem; padding: 12px;
+  border: 2px dashed var(--line); color: var(--text-soft); background: var(--surface-2);
+}
+.more-head { margin: 24px 0 4px; font-size: 1.05rem; text-transform: uppercase; }
+.more-list { display: grid; gap: 8px; max-width: 48rem; margin: 10px 0 20px; }
+details.more, details.inline { border: 1px solid var(--line); background: var(--surface-1); }
+details.inline { margin: 8px 0 0; }
+details.more > summary, details.inline > summary { cursor: pointer; padding: 8px 12px; color: var(--text); font-family: var(--font-label); font-weight: 700; }
+details.more > summary .step-cmd { font-weight: 400; margin-right: 6px; }
+details.more > summary .more-title { text-transform: uppercase; }
+.more-body { padding: 4px 14px 12px; overflow-wrap: anywhere; }
+.more-body > :last-child { margin-bottom: 0; }
+.more-body p, .more-body .step-list, .more-body .problems { margin: 0 0 10px; }
+@media (max-width: 760px) {
+  details.more > summary .step-cmd { display: none; }
+}
