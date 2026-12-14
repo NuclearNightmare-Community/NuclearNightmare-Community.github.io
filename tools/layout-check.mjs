@@ -139,6 +139,8 @@ async function main() {
       ['list', '/mods/'],
       ...(modId ? [['detail', `/mods/?id=${encodeURIComponent(modId)}`]] : []),
       ['unknown-id', '/mods/?id=no.such-mod'],
+      ['api', '/api/'],
+      ['api-module', '/api/?m=nucleus.settings'],
       ['install', '/install/'],
       ['safety', '/install/safety/'],
     ];

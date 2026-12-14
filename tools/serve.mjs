@@ -1,4 +1,4 @@
-// Local preview server: serves the published files (index.html, mods/, install/, assets/) like GitHub Pages, and
+// Local preview server: serves the published files (index.html, mods/, install/, api/, assets/) like GitHub Pages, and
 // with --catalog <dir> serves <dir>/index.json at /catalog/index.json. Bound to 127.0.0.1 only.
 //   node tools/serve.mjs [--catalog <dir>] [--port <n>]   (default port 8080; 0 picks a free one)
 import { createServer } from 'node:http';
@@ -7,7 +7,7 @@ import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const SITE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PUBLISHED = ['index.html', 'mods', 'install', 'assets'];
+const PUBLISHED = ['index.html', 'mods', 'install', 'api', 'assets'];
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',

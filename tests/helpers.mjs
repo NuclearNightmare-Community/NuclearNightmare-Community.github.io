@@ -67,6 +67,7 @@ const LOCAL_HREFS = new Set(['./', '../', '../install/']);
 export function hrefAllowed(href) {
   if (LOCAL_HREFS.has(href)) return true;
   if (/^\?id=[A-Za-z0-9%._~!*'()-]*$/.test(href)) return true;
+  if (/^\?m=[A-Za-z0-9%._~!*'()-]*$/.test(href)) return true;
   if (!/^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9._-]+(\/releases\/(tag|download)\/v[0-9A-Za-z.+-]+(\/[A-Za-z0-9._-]+)?)?$/.test(href)) return false;
   const u = new URL(href);
   return u.href === href && u.hostname === 'github.com' && !u.username && !u.port && !u.search && !u.hash;

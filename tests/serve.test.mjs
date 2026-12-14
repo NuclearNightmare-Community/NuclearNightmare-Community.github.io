@@ -22,6 +22,8 @@ test('the preview server answers each page with the right content type', async (
       '/mods/': 'text/html',
       '/mods/?id=cawaltrip.markers': 'text/html',
       '/install/': 'text/html',
+      '/api/': 'text/html',
+      '/api/nucleus.json': 'application/json',
       '/assets/mods.js': 'text/javascript',
       '/assets/site.css': 'text/css',
       '/assets/scope/client.svg': 'image/svg+xml',

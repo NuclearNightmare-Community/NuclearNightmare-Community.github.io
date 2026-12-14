@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Not announced yet (user, 2026-11-30): remove this line on launch day so search engines may list the site. -->
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Nucleus API · Nuclear Nightmare community mods</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<script src="../assets/terminal.js"></script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="preload" href="../assets/fonts/saira-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/ibm-plex-mono-regular.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="../assets/api.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<div class="monitor">
+  <div class="bezel">
+    <div class="screen">
+      <div class="static" aria-hidden="true"></div>
+      <header class="screen-head">
+        <a class="wordmark" href="../"><span class="wm-mark" aria-hidden="true">NN</span><span class="wm-name">Nuclear Nightmare community mods</span></a>
+        <nav class="tabs" id="tabs" aria-label="Site">
+          <span class="path" id="prompt" aria-hidden="true">operator@facility:~/api$ ls</span>
+          <a href="../mods/">MODS</a>
+          <a href="../install/">INSTALL</a>
+          <a href="./" aria-current="page">API</a>
+          <a href="https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues">FEEDBACK</a>
+          <a href="../">EXIT</a>
+        </nav>
+      </header>
+      <main id="content" tabindex="-1">
+        <h1>Nucleus API</h1>
+        <p>Reference for the Lua API that <a href="../mods/">mods</a> use through Nucleus, the shared core. It is generated from the annotations in Nucleus's source; "Since" is the Nucleus version that added each function. For completions in your editor, add the definitions file that ships with Nucleus, as the Nucleus README describes.</p>
+        <div class="filters" role="search">
+          <label for="search">Search</label>
+          <input id="search" type="search" maxlength="100" autocomplete="off" spellcheck="false">
+        </div>
+        <div id="status" class="status" aria-live="polite"></div>
+        <div class="api">
+          <nav class="api-side" id="modules" aria-label="Modules"></nav>
+          <div class="api-main" id="functions"></div>
+        </div>
+        <noscript><p>JavaScript is required to display the reference. You can still read the <a href="nucleus.json">raw export (JSON)</a>.</p></noscript>
+      </main>
+      <footer class="site-footer">
+        <p>A community-made project. Not affiliated with or endorsed by the developers of Nuclear Nightmare.</p>
+      </footer>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-deco" aria-hidden="true">
+      <span class="led on">POWER</span>
+      <span class="led">BATT</span>
+    </div>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" hidden>Day mode</button>
+    <button type="button" class="theme-toggle crt-toggle" id="crt-toggle" aria-pressed="false" hidden>CRT FX</button>
+    <div class="panel-deco" aria-hidden="true">
+      <span class="knob"></span>
+      <span class="knob turned"></span>
+      <span class="slot"></span>
+    </div>
+  </div>
+  <span class="case-label" aria-hidden="true">NN FIELD TERMINAL MK-II</span>
+</div>
+</body>
+</html>

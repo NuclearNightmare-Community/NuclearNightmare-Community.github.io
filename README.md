@@ -15,6 +15,11 @@ the game's developers.
   icon's SHA-256: it shows the image only through `<img>`, and `mods/index.html`'s CSP allows images from
   `github.com` and `release-assets.githubusercontent.com` (the asset redirect host) for it. A blocked or failed load
   leaves the letter.
+- `api/`: the Nucleus API reference for mod authors, rendered by `assets/api.js` from `api/nucleus.json`, a committed
+  export of the annotations in Nucleus's Lua (workspace `tools/api-docs/export.ps1 -Root mods/Nucleus/lua/pkg -Public
+  mods/Nucleus/api.json -Out <file>` on Nucleus `main`; refresh it by copying the output over `api/nucleus.json`). The
+  file is read as untrusted data like the catalog: text only, lengths and counts bounded. Modules are listed beside
+  the functions (`api/?m=<module>`), and the search box filters by module and function name.
 - `index.html` also carries the "Download the installer" button: the latest `Install-NNMods.exe` from the
   `base` repo's releases (`releases/latest/download/Install-NNMods.exe`; the asset name never changes, so no version
   is written anywhere on the site).
@@ -108,7 +113,7 @@ published.
 3. In the repo's Settings, Pages, set Source to "GitHub Actions".
 
 After that, every push to `main` runs `.github/workflows/pages.yml`: the tests, then a deploy of `index.html`,
-`mods/`, `install/` and `assets/` only. A failing test stops the deploy.
+`mods/`, `install/`, `api/` and `assets/` only. A failing test stops the deploy.
 
 ## License
 
