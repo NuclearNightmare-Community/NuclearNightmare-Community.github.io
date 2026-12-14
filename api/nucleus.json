@@ -1,0 +1,6148 @@
+{
+  "name": "Nucleus",
+  "modules": [
+    {
+      "module": "nucleus.apply",
+      "description": "",
+      "functions": [
+        {
+          "name": "ack",
+          "method": false,
+          "description": "Tells core the result was shown, so it forgets it. Never raises.",
+          "since": "0.24.0",
+          "params": [
+            {
+              "name": "txn",
+              "type": "string",
+              "optional": false,
+              "description": "the result's change id (32 lowercase hex digits)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean|nil",
+              "name": "ok",
+              "description": "true when forgotten"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"no result\", \"txn mismatch\", \"delete failed: <code>\", \"bad txn\", \"native part missing\" or \"error: <message>\""
+            }
+          ]
+        },
+        {
+          "name": "start",
+          "method": false,
+          "description": "Starts the relaunch helper in apply mode: it waits (no time limit) for this game to exit, then applies. Never raises.",
+          "since": "0.24.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "boolean|nil",
+              "name": "ok",
+              "description": "true when started"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"nothing staged\", \"already started\", \"applying\", \"helper missing\", \"command line too long\", \"start failed: <code>\", \"native part missing\" or \"error: <message>\""
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "method": false,
+          "description": "Reads the staged-change status. Never raises.",
+          "since": "0.24.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "Nucleus.ApplyStatus|nil",
+              "name": "status",
+              "description": "the status, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"native part missing\", \"error: <message>\" or \"bad answer\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.catalog",
+      "description": "",
+      "functions": [
+        {
+          "name": "download",
+          "method": false,
+          "description": "Starts downloading one release file named by the last verified catalog. Never raises.",
+          "since": "0.23.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "description": "the mod id (1 to 200 bytes)"
+            },
+            {
+              "name": "version",
+              "type": "string",
+              "optional": false,
+              "description": "the release's version (1 to 128 bytes)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "job",
+              "description": "the job number, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"busy\", \"no verified catalog\", \"not in the catalog\", \"too large\", \"downloads folder full\", \"data folder unknown\", \"bad arguments: <why>\", \"native part missing\" or \"error: <message>\""
+            }
+          ]
+        },
+        {
+          "name": "icon",
+          "method": false,
+          "description": " Mod Manager v2 story 12: the same argument rules as download.\nFetches a release's icon into core's download cache (core.ui.image shows it with { cache = <sha256> }). Never raises.",
+          "since": "0.33.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "description": "the mod id (1 to 200 bytes)"
+            },
+            {
+              "name": "version",
+              "type": "string",
+              "optional": false,
+              "description": "the release's version (1 to 128 bytes)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "job",
+              "description": "the job number, or nil with a reason (download's, plus \"no icon\")"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil"
+            }
+          ]
+        },
+        {
+          "name": "poll",
+          "method": false,
+          "description": "Asks how a job is going. Never raises.\n\n```lua\nstate:\n    | \"running\"\n    | \"done\"\n```",
+          "since": "0.23.0",
+          "params": [
+            {
+              "name": "job",
+              "type": "integer",
+              "optional": false,
+              "description": "a job number from refresh, download, icon, stage or unstage"
+            }
+          ],
+          "returns": [
+            {
+              "type": "\"done\"|\"running\"|nil",
+              "name": "state",
+              "description": "\"running\", \"done\", or nil with a reason"
+            },
+            {
+              "type": "string|Nucleus.CatalogResult|nil",
+              "name": "result",
+              "description": "the result when done; the reason when state is nil (\"unknown job\", \"bad job\", \"native part missing\", \"error: <message>\")"
+            }
+          ]
+        },
+        {
+          "name": "refresh",
+          "method": false,
+          "description": "Starts fetching and verifying the catalog on core's worker; read the result with poll. Never raises.",
+          "since": "0.23.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "job",
+              "description": "the job number, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"busy\", \"data folder unknown\", \"native part missing\" or \"error: <message>\""
+            }
+          ]
+        },
+        {
+          "name": "stage",
+          "method": false,
+          "description": "Stages an install of the listed mods into the change core's helper applies when the game exits (core.apply). Never raises.",
+          "since": "0.26.0",
+          "params": [
+            {
+              "name": "list",
+              "type": "Nucleus.CatalogPair[]",
+              "optional": false,
+              "description": "1 to 16 { id, version } pairs, dependencies first"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "job",
+              "description": "the job number, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"busy\", \"no verified index\", \"applying\", \"interrupted\", \"data folder unknown\", \"bad arguments: <why>\", \"native part missing\" or \"error: <message>\""
+            }
+          ]
+        },
+        {
+          "name": "unstage",
+          "method": false,
+          "description": "Stages the removal of an installed (id, version) into the same change. Never raises.",
+          "since": "0.27.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "description": "the installed mod's id (1 to 200 bytes)"
+            },
+            {
+              "name": "version",
+              "type": "string",
+              "optional": false,
+              "description": "its installed version (1 to 128 bytes)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "job",
+              "description": "the job number, or nil with a reason (stage's)"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.client",
+      "description": "",
+      "functions": [
+        {
+          "name": "call",
+          "method": false,
+          "description": " call(op, payload) -> true, payload | false, reply-or-reason. Game thread only. Never raises: bad arguments come\n back as false, \"err:bad-request ...\" without reaching the channel.\nCalls a channel op on core (core.call). Game thread only; never raises (bad arguments come back as false, \"err:bad-request ...\").",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "op",
+              "type": "string",
+              "optional": false,
+              "description": "the op name"
+            },
+            {
+              "name": "payload",
+              "type": "(string|number)",
+              "optional": true,
+              "description": "the op's payload (the request is at most 4096 bytes)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when core answered \"ok:\""
+            },
+            {
+              "type": "string",
+              "name": "reply",
+              "description": "the reply without \"ok:\" when ok; the reply or reason when not"
+            }
+          ]
+        },
+        {
+          "name": "connect",
+          "method": false,
+          "description": "Connects a mod to core. Asynchronous: onReady or onFail come later on the game thread. Never raises.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.ConnectOpts",
+              "optional": false,
+              "description": "the connection"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when waiting for core; false when refused at once (the one line is logged and onFail called)"
+            },
+            {
+              "type": "string?",
+              "name": "message",
+              "description": "when false: the reason"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.clock",
+      "description": "",
+      "functions": [
+        {
+          "name": "micros",
+          "method": false,
+          "description": " The native is looked up on every call (never cached): a hot reload registers a new one.\nReads the monotonic clock (any thread). The epoch is arbitrary: only differences mean anything.",
+          "since": "0.2.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "micros",
+              "description": "microseconds"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.fn",
+      "description": "",
+      "functions": [
+        {
+          "name": "enemyTooltip",
+          "method": false,
+          "description": "Makes a tip: plain data in this Lua state (no widget, nothing loaded); pass it as intercept's value for\nW_ToolTip_EnemySelect_C. Game thread only.",
+          "since": "0.31.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.FnTip",
+              "name": "tip",
+              "description": "the tip"
+            }
+          ]
+        },
+        {
+          "name": "intercept",
+          "method": false,
+          "description": "Cancels or replaces a game function. The same mod and (fn, target) replace that mod's rule and keep its id. Game thread only; raises \"fn.intercept: ...\".",
+          "since": "0.18.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.FnInterceptOpts",
+              "optional": false,
+              "description": "the rule"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "id",
+              "description": "the rule's id"
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "method": false,
+          "description": "Lists every mod's rules (any thread).",
+          "since": "0.18.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.FnRule[]",
+              "name": "rules",
+              "description": "every rule"
+            }
+          ]
+        },
+        {
+          "name": "release",
+          "method": false,
+          "description": "Releases one of this mod's rules (another mod's rule raises). Game thread only.",
+          "since": "0.18.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "integer",
+              "optional": false,
+              "description": "a rule id from intercept"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "released",
+              "description": "true when released; false when there was no such rule"
+            }
+          ]
+        },
+        {
+          "name": "runOriginal",
+          "method": false,
+          "description": "Suspends a rule, calls f(...) under pcall, resumes the rule, then returns f's results or raises f's error again. The game's function runs for every call f makes. Game thread only.",
+          "since": "0.18.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "integer",
+              "optional": false,
+              "description": "a rule id from intercept"
+            },
+            {
+              "name": "f",
+              "type": "function",
+              "optional": false,
+              "description": "the function to call while the rule is suspended"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "arguments for f"
+            }
+          ],
+          "returns": [
+            {
+              "type": "any",
+              "name": "...",
+              "description": "f's results"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.input",
+      "description": "",
+      "functions": [
+        {
+          "name": "control",
+          "method": false,
+          "description": "Declares (or, with the same id, re-declares) a control in the game's Controls menu. The action is resolved and the row registered on core's next tick; a later failure is logged by core, not raised. Game thread, after connect; raises on caller bugs.",
+          "since": "0.22.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.InputControlOpts",
+              "optional": false,
+              "description": "the control"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "always true"
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "method": false,
+          "description": "Lists this mod's controls. Game thread, after connect.",
+          "since": "0.22.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.InputControl[]",
+              "name": "controls",
+              "description": "this mod's controls"
+            }
+          ]
+        },
+        {
+          "name": "release",
+          "method": false,
+          "description": "Releases one of this mod's controls (the row is hidden from the next open; the player's binding stays saved). Game thread, after connect.",
+          "since": "0.22.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "released",
+              "description": "true when released"
+            }
+          ]
+        },
+        {
+          "name": "state",
+          "method": false,
+          "description": "Tells whether a control's action is triggered now (its key is held). Game thread, after connect.",
+          "since": "0.22.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "held",
+              "description": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.log",
+      "description": " One-line, mod-tagged logging for core and its dependents (api-contract.md, \"<core>.log\").\n UE4SS.log shows only the first line of a multi-line print, so every message is flattened to one line.",
+      "functions": [
+        {
+          "name": "new",
+          "method": false,
+          "description": " log.new(tag, { debug = false }) -> logger with info, warn, error, debug.\nMakes a logger whose lines are tagged \"[tag]\" and flattened to one line.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "tag",
+              "type": "string",
+              "optional": false,
+              "description": "the tag shown in brackets before every line (usually the mod's name)"
+            },
+            {
+              "name": "opts",
+              "type": "(Nucleus.LogOpts)",
+              "optional": true,
+              "description": "options; debug = true turns debug lines on"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.Logger",
+              "name": "logger",
+              "description": "the logger"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.logger",
+      "description": "",
+      "functions": [
+        {
+          "name": "debug",
+          "method": false,
+          "description": "Prints a line marked DEBUG, only when the logger was made with debug = true.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "fmt",
+              "type": "string",
+              "optional": false,
+              "description": "format string"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "format arguments"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "error",
+          "method": false,
+          "description": "Prints a line marked ERROR.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "fmt",
+              "type": "string",
+              "optional": false,
+              "description": "format string"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "format arguments"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "info",
+          "method": false,
+          "description": "Prints an info line (string.format rules; a bad format is printed as is, never raises).",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "fmt",
+              "type": "string",
+              "optional": false,
+              "description": "format string"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "format arguments"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "warn",
+          "method": false,
+          "description": "Prints a line marked WARN.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "fmt",
+              "type": "string",
+              "optional": false,
+              "description": "format string"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "format arguments"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.modid",
+      "description": " nucleus.modid: core's mod id normalizer (_bmad-output/specs/spec-distribution-v0/mod-ids.md, \"Normalizer\"; distribution\n story 13). The Lua twin of tools/release/modid.ps1 in the workspace: both run the shared cases in\n test/unit/fixtures/modid-cases.json (a byte-identical copy of tools/release/tests/modid-cases.json) with identical\n results and messages. Pure: no UE4SS, usable in core's state, a dependent's state (require(\"nucleus.modid\")) and\n the unit tests.\n\n   M.normalize(id) -> the normalized id | nil, message      never raises; the message doesn't echo the input\n   M.netId(id)     -> the id core's net state uses | nil, message\n                      normalize(id), or a legacy bare id [a-z0-9-]{1,64} (lowercased): unreleased spikes and test\n                      dependents keep bare ids (core stories 22 and 23)\n   M.isNetId(id)   -> true when id is already in that form (netId(id) == id): what a client accepts from the net\n\n The rule: at most M.MAX bytes; lowercase (ASCII letters only); strip one leading \"github.com/\"; refuse \"://\" or a\n leading \"www.\", another host (a \"/\" left with a \".\" before it), a bare id (no dot); then \"<owner>.<mod>\", each part\n [a-z0-9-]+.",
+      "functions": [
+        {
+          "name": "isNetId",
+          "method": false,
+          "description": "True when id is already in net-id form (netId(id) == id).",
+          "since": "0.12.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "any",
+              "optional": false,
+              "description": "the id"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "netId",
+          "method": false,
+          "description": "The id core's net state uses: normalize(id), or a legacy bare id [a-z0-9-]{1,64} (lowercased).",
+          "since": "0.12.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "any",
+              "optional": false,
+              "description": "the id"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|nil",
+              "name": "id",
+              "description": "the net id, or nil when refused"
+            },
+            {
+              "type": "string?",
+              "name": "message",
+              "description": "why it was refused"
+            }
+          ]
+        },
+        {
+          "name": "normalize",
+          "method": false,
+          "description": "Normalizes a mod id to \"<owner>.<mod>\" (lowercase, one leading \"github.com/\" stripped). Never raises.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "any",
+              "optional": false,
+              "description": "the id to normalize"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|nil",
+              "name": "id",
+              "description": "the normalized id, or nil when refused"
+            },
+            {
+              "type": "string?",
+              "name": "message",
+              "description": "why it was refused (never echoes the input)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.net",
+      "description": "",
+      "functions": [
+        {
+          "name": "compatible",
+          "method": false,
+          "description": "Tells whether a player's version of a mod works with this machine's (by netCompat). Host and standalone only (raises on a client).",
+          "since": "0.12.0",
+          "params": [
+            {
+              "name": "player",
+              "type": "integer|userdata",
+              "optional": false,
+              "description": "a PlayerState object or its integer PlayerId"
+            },
+            {
+              "name": "modId",
+              "type": "string",
+              "optional": false,
+              "description": "a normalized mod id"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when compatible"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when false: \"absent\", \"incompatible\" or \"no-world\""
+            }
+          ]
+        },
+        {
+          "name": "hostMods",
+          "method": false,
+          "description": "Reads the host's list of mods (those with scope both or host-plus). On the host and in standalone it is this machine's own list.",
+          "since": "0.40.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.Net.HostMod[]|nil",
+              "name": "list",
+              "description": "fresh items in the host's registration order, or nil with a reason"
+            },
+            {
+              "type": "string",
+              "name": "sourceOrReason",
+              "description": "\"self\" or \"host\" with a list; \"waiting\", \"version\", \"rejected\" or \"no-world\" without"
+            },
+            {
+              "type": "string?",
+              "name": "hostCoreVersion",
+              "description": "the host's core version (with \"host\", and with \"version\")"
+            }
+          ]
+        },
+        {
+          "name": "presence",
+          "method": false,
+          "description": "Tells which version of a mod a player runs. Host and standalone only (raises on a client).",
+          "since": "0.12.0",
+          "params": [
+            {
+              "name": "player",
+              "type": "integer|userdata",
+              "optional": false,
+              "description": "a PlayerState object or its integer PlayerId"
+            },
+            {
+              "name": "modId",
+              "type": "string",
+              "optional": false,
+              "description": "a normalized mod id"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|nil",
+              "name": "version",
+              "description": "the player's version of the mod, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"absent\" or \"no-world\""
+            }
+          ]
+        },
+        {
+          "name": "publish",
+          "method": false,
+          "description": " ---------------------------------------------------------------- the API\nPublishes an integer on the host for every client to read. Host only (raises on a client); game thread, after connect.",
+          "since": "0.11.0",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "description": "this mod's id, a dot, then the name; only this mod's own id is accepted"
+            },
+            {
+              "name": "value",
+              "type": "integer",
+              "optional": false,
+              "description": "the value (an integer within core's range)"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when published"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when false: \"standalone\" or \"no-world\""
+            }
+          ]
+        },
+        {
+          "name": "read",
+          "method": false,
+          "description": "Reads a published integer, checked against the reader's own bounds. Game thread, after connect.",
+          "since": "0.11.0",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "description": "a mod id, a dot, then the name"
+            },
+            {
+              "name": "min",
+              "type": "integer",
+              "optional": false,
+              "description": "the smallest value this reader accepts"
+            },
+            {
+              "name": "max",
+              "type": "integer",
+              "optional": false,
+              "description": "the largest value this reader accepts"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "value",
+              "description": "the value, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"absent\", \"out-of-bounds\", \"no-state\" or \"version\""
+            }
+          ]
+        },
+        {
+          "name": "role",
+          "method": false,
+          "description": "Tells this machine's part in the world. Game thread, after connect.\n\n```lua\nrole:\n    | \"none\"\n    | \"standalone\"\n    | \"host\"\n    | \"client\"\n```",
+          "since": "0.11.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "\"client\"|\"host\"|\"none\"|\"standalone\"",
+              "name": "role",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Removes a watch made by watch, watchPresence or watchHostMods.",
+          "since": "0.11.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "integer",
+              "optional": false,
+              "description": "the id the watch returned"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "removed",
+              "description": "false when there was no such watch"
+            }
+          ]
+        },
+        {
+          "name": "versionsCompatible",
+          "method": false,
+          "description": " Pure: reads no core state, so it works anywhere (off the game thread too).\nTells whether two versions of a mod work together (pure; any thread; raises on a malformed version).",
+          "since": "0.12.0",
+          "params": [
+            {
+              "name": "aVersion",
+              "type": "string",
+              "optional": false,
+              "description": "strict \"x.y.z\""
+            },
+            {
+              "name": "aNetCompat",
+              "type": "string|nil",
+              "optional": false,
+              "description": "the oldest version a works with (nil: the default)"
+            },
+            {
+              "name": "bVersion",
+              "type": "string",
+              "optional": false,
+              "description": "strict \"x.y.z\""
+            },
+            {
+              "name": "bNetCompat",
+              "type": "string|nil",
+              "optional": false,
+              "description": "the oldest version b works with (nil: the default)"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "compatible",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Watches a published integer: fn(value) or fn(nil, reason) runs at the first poll and whenever the result changes (under pcall, on the game thread, from a 250 ms poll).",
+          "since": "0.11.0",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "description": "a mod id, a dot, then the name"
+            },
+            {
+              "name": "min",
+              "type": "integer",
+              "optional": false,
+              "description": "the smallest value this reader accepts"
+            },
+            {
+              "name": "max",
+              "type": "integer",
+              "optional": false,
+              "description": "the largest value this reader accepts"
+            },
+            {
+              "name": "fn",
+              "type": "fun(value: integer|nil, reason: string|nil)",
+              "optional": false,
+              "description": "called with the value, or nil and \"absent\", \"out-of-bounds\", \"no-state\" or \"version\""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "id",
+              "description": "the id for unwatch (at most MAX_WATCHES watches)"
+            }
+          ]
+        },
+        {
+          "name": "watchHostMods",
+          "method": false,
+          "description": "Watches the host's mod list: fn gets hostMods' results at the first poll and on each change (under pcall, on the game thread).",
+          "since": "0.40.0",
+          "params": [
+            {
+              "name": "fn",
+              "type": "fun(list: Nucleus.Net.HostMod[]|nil, sourceOrReason: string, hostCoreVersion: string|nil)",
+              "optional": false,
+              "description": "the watcher"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "id",
+              "description": "the id for unwatch"
+            }
+          ]
+        },
+        {
+          "name": "watchPresence",
+          "method": false,
+          "description": "Watches players' versions of a mod. Host and standalone only (raises on a client). The local player is included.",
+          "since": "0.12.0",
+          "params": [
+            {
+              "name": "modId",
+              "type": "string",
+              "optional": false,
+              "description": "a normalized mod id"
+            },
+            {
+              "name": "fn",
+              "type": "fun(event: \"changed\"|\"joined\"|\"left\", playerId: integer, version: string|nil, previous: string|nil)",
+              "optional": false,
+              "description": "called under pcall on the game thread"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "id",
+              "description": "the id for unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.pause",
+      "description": "",
+      "functions": [
+        {
+          "name": "enable",
+          "method": false,
+          "description": "Stages ENABLE MODS, the exact inverse of the recorded pause, applied after the game exits. Never raises.",
+          "since": "0.34.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "Nucleus.PauseEnabled|nil",
+              "name": "enabled",
+              "description": "the counts, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"not paused\", \"record unreadable\", \"changes staged\", \"native part missing\", \"error: <message>\", \"bad answer\", ..."
+            }
+          ]
+        },
+        {
+          "name": "stage",
+          "method": false,
+          "description": "Stages DISABLE MODS for the named mods, applied after the game exits (start core.apply afterwards). Never raises.",
+          "since": "0.34.0",
+          "params": [
+            {
+              "name": "names",
+              "type": "string[]",
+              "optional": false,
+              "description": "1 to 256 mod folder names ([A-Za-z][A-Za-z0-9_-]{0,63}, none twice; never core or the Mod Manager)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.PauseStaged|nil",
+              "name": "staged",
+              "description": "how many mods it pauses, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"bad names: <why>\", \"changes staged\", \"already paused\", \"nothing to pause\", \"file conflict\", \"too many\", \"native part missing\", \"error: <message>\", \"bad answer\", ..."
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "method": false,
+          "description": "Reads the pause state. Never raises.",
+          "since": "0.34.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "Nucleus.PauseStatus|nil",
+              "name": "status",
+              "description": "the state, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"native part missing\", \"error: <message>\" or \"bad answer\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ref",
+      "description": "",
+      "functions": [
+        {
+          "name": "deref",
+          "method": false,
+          "description": " deref(handle) -> obj or nil. nil once the object is gone, its slot reused, or the handle freed.\nTurns a weak handle back into its object while it is still alive.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer|nil",
+              "optional": false,
+              "description": "a handle from ref (nil gives nil)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "userdata|nil",
+              "name": "obj",
+              "description": "the object, or nil once it is gone, its slot reused or the handle freed"
+            }
+          ]
+        },
+        {
+          "name": "free",
+          "method": false,
+          "description": "Releases a weak handle (nil does nothing).",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "handle",
+              "type": "integer|nil",
+              "optional": false,
+              "description": "a handle from ref"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "ref",
+          "method": false,
+          "description": " ref(obj) -> handle. obj must be live now (just found or created); game thread only after load.\nMakes a weak handle for a live UObject; keep the handle, never the object.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "obj",
+              "type": "userdata",
+              "optional": false,
+              "description": "a UObject that is alive now (just found or created)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "handle",
+              "description": "the weak handle; raises when obj is not a UObject"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.restart",
+      "description": "",
+      "functions": [
+        {
+          "name": "mode",
+          "method": false,
+          "description": "Tells how the game was launched, so it can be started again the same way. Never raises.\n\n```lua\nmode:\n    | \"steam\"\n    | \"direct\"\n```",
+          "since": "0.20.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "\"direct\"|\"steam\"|nil",
+              "name": "mode",
+              "description": "\"steam\" (a Steam install) or \"direct\" (a dev copy); nil when it can't restart"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"unsupported launch\" or \"native part missing\""
+            }
+          ]
+        },
+        {
+          "name": "start",
+          "method": false,
+          "description": "Starts core's relaunch helper, which waits for this game to exit and starts it again. It does not quit the game:\nthe caller quits it right after. Never raises.",
+          "since": "0.20.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "boolean|nil",
+              "name": "ok",
+              "description": "true when started"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"unsupported launch\", \"helper missing\", \"already started\", \"command line too long\", \"start failed: <code>\", \"native part missing\" or \"error: <message>\""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.semver",
+      "description": " Plain semver (MAJOR.MINOR.PATCH) and minimum-version dependencies (api-contract.md, \"mod.json\"; story 18).\n A dependent names the oldest core it works with: \">=X.Y.Z\". Any core at or above it satisfies it, as long as that\n minimum is not below core's compatibility floor (mod.json \"compat.floor\": the oldest need this core still serves).\n \"^X.Y.Z\" (the old caret form) and a bare \"X.Y.Z\" (what connect took before 0.5.0) are read as \">=X.Y.Z\".",
+      "functions": [
+        {
+          "name": "check",
+          "method": false,
+          "description": " check(have, need, floor) -> true | false, kind. kind: \"bad-need\" (need doesn't parse), \"bad-have\" (have doesn't\n parse), \"core-too-old\" (have is below need's minimum), \"mod-too-old\" (need's minimum is below floor). floor nil or\n unparsable means no floor. Never raises.",
+          "since": "0.5.0",
+          "params": [
+            {
+              "name": "have",
+              "type": "any",
+              "optional": false,
+              "description": "the running core's version"
+            },
+            {
+              "name": "need",
+              "type": "any",
+              "optional": false,
+              "description": "the minimum a mod asks for"
+            },
+            {
+              "name": "floor",
+              "type": "any",
+              "optional": true,
+              "description": "the oldest need core still serves (nil: no floor)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when have satisfies need"
+            },
+            {
+              "type": "string?",
+              "name": "kind",
+              "description": "when false: \"bad-need\", \"bad-have\", \"core-too-old\" or \"mod-too-old\""
+            }
+          ]
+        },
+        {
+          "name": "compare",
+          "method": false,
+          "description": " compare(a, b) -> -1 | 0 | 1 for two parsed versions (tables from parse) or strings; nil when either doesn't parse.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "a",
+              "type": "string|Nucleus.Version",
+              "optional": false,
+              "description": "first version (text or a table from parse)"
+            },
+            {
+              "name": "b",
+              "type": "string|Nucleus.Version",
+              "optional": false,
+              "description": "second version"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer|nil",
+              "name": "order",
+              "description": "-1, 0 or 1; nil when either does not parse"
+            }
+          ]
+        },
+        {
+          "name": "parse",
+          "method": false,
+          "description": "Parses a strict \"MAJOR.MINOR.PATCH\" version.",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "s",
+              "type": "any",
+              "optional": false,
+              "description": "the text to parse (anything but a string gives nil)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.Version|nil",
+              "name": "version",
+              "description": "the parts, or nil when s is not X.Y.Z"
+            }
+          ]
+        },
+        {
+          "name": "parseNeed",
+          "method": false,
+          "description": " parseNeed(need) -> minimum {major, minor, patch} | nil, why. Accepts \">=X.Y.Z\", \"^X.Y.Z\" or \"X.Y.Z\" (each part 1-9\n digits, nothing else, at most MAX_NEED bytes). why is a short reason for the refusal; never raises.",
+          "since": "0.5.0",
+          "params": [
+            {
+              "name": "need",
+              "type": "any",
+              "optional": false,
+              "description": "a need such as \">=0.5.0\" (\"^X.Y.Z\" and a bare \"X.Y.Z\" read as \">=\")"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.Version|nil",
+              "name": "minimum",
+              "description": "the minimum version, or nil when need is refused"
+            },
+            {
+              "type": "string?",
+              "name": "why",
+              "description": "a short reason when nil"
+            }
+          ]
+        },
+        {
+          "name": "satisfies",
+          "method": false,
+          "description": " satisfies(have, need[, floor]) -> bool: check() without the reason. need: \">=X.Y.Z\" (or \"^X.Y.Z\", \"X.Y.Z\").\n Before 0.5.0 this was the caret rule (same minor below 1.0.0); a caret need is now a minimum (story 18).",
+          "since": "0.1.0",
+          "params": [
+            {
+              "name": "have",
+              "type": "any",
+              "optional": false,
+              "description": "the running core's version"
+            },
+            {
+              "name": "need",
+              "type": "any",
+              "optional": false,
+              "description": "the minimum a mod asks for"
+            },
+            {
+              "name": "floor",
+              "type": "any",
+              "optional": true,
+              "description": "the oldest need core still serves"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "check() without the reason"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.settings",
+      "description": "",
+      "functions": [
+        {
+          "name": "describe",
+          "method": false,
+          "description": " describe(folder) -> description | nil, \"<code> <detail>\" (unknown-mod, no-settings, or core not answering)\nDescribes a mod's declared settings with their current values. Game thread, after connect.",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "folder",
+              "type": "string",
+              "optional": false,
+              "description": "the mod's folder under Mods/ ([A-Za-z0-9_-]{1,64})"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table|nil",
+              "name": "description",
+              "description": "the description (a `settings` list of entries with key, value, readOnly, changeable, ...), or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"<code> <detail>\" (unknown-mod, no-settings, or core not answering)"
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "method": false,
+          "description": "Reads one of this mod's own settings (declared in its mod.json). Game thread, after connect; raises on caller bugs.",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "description": "the setting's key (1 to 64 bytes)"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean|string|number|nil",
+              "name": "value",
+              "description": "the current value"
+            }
+          ]
+        },
+        {
+          "name": "getAll",
+          "method": false,
+          "description": "Reads all of this mod's own settings. Game thread, after connect; raises on caller bugs.",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table<string, boolean|string|number>",
+              "name": "values",
+              "description": "a copy: key to current value"
+            }
+          ]
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Changes one of this mod's own settings (saved by core). Game thread, after connect; raises on caller bugs (bad key or value).",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "description": "the setting's key (1 to 64 bytes)"
+            },
+            {
+              "name": "value",
+              "type": "boolean|string|number",
+              "optional": false,
+              "description": "the new value (a finite number, boolean or string, valid for the setting)"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when saved; false when refused by state"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when false: \"read-only <detail>\", \"locked <detail>\", \"write-failed <detail>\" or \"call-failed <detail>\""
+            }
+          ]
+        },
+        {
+          "name": "setFor",
+          "method": false,
+          "description": "Changes a setting of another mod (used by the Mod Manager). Game thread, after connect; raises on caller bugs.",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "folder",
+              "type": "string",
+              "optional": false,
+              "description": "the mod's folder under Mods/ ([A-Za-z0-9_-]{1,64})"
+            },
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "description": "the setting's key (1 to 64 bytes)"
+            },
+            {
+              "name": "value",
+              "type": "boolean|string|number",
+              "optional": false,
+              "description": "the new value"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "true when saved; false when refused by state"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when false: \"read-only <detail>\", \"locked <detail>\", \"write-failed <detail>\" or \"call-failed <detail>\""
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Removes a watcher.",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "token",
+              "type": "integer",
+              "optional": false,
+              "description": "the token watch returned"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "removed",
+              "description": "true when a watcher was removed; false when there was none"
+            }
+          ]
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Calls fn(key, value) for every live setting of this mod whose value changed, whoever changed it (under pcall, on the game thread).",
+          "since": "0.9.0",
+          "params": [
+            {
+              "name": "fn",
+              "type": "fun(key: string, value: boolean|string|number|nil)",
+              "optional": false,
+              "description": "the watcher"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "token",
+              "description": "the token for unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui",
+      "description": "The UI helpers (core.ui); its modules are documented as Nucleus.Ui.*.",
+      "functions": [
+        {
+          "name": "elements",
+          "method": false,
+          "description": " elements([host]) -> { <name> = <description> } (a fresh table each call): no argument or \"hud\", the HUD's named\n elements (story 9); \"journal\", the Journal's regions (story 19).\nThe named placement targets of a host (core.ui.elements): the HUD's elements or the Journal's regions.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table<string, string>",
+              "name": "elements",
+              "description": "name -> description (a fresh table; empty for hosts without named elements)"
+            }
+          ]
+        },
+        {
+          "name": "place",
+          "method": false,
+          "description": "Places any element by intent (core.ui.place); a live element moves now, a pending one when it attaches.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the element handle"
+            },
+            {
+              "name": "intent",
+              "type": "Nucleus.Ui.PlaceIntent",
+              "optional": false,
+              "description": "A placement intent: exactly one of corner, near, absolute (or panel, list, row, container, screen+area)."
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.badge",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a status badge, or updates the one with the same id.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.BadgeOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "badge handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the badge is drawn now.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "badge handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the badge (idempotent).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "badge handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Changes the text and optionally the level (left out: the level stays).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "badge handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the text, then an optional level"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the badge.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "badge handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: visible (boolean)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.button",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a button, or updates the one with the same id.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ButtonOpts",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "button handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the button is drawn now.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the button (idempotent).",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setEnabled",
+          "method": false,
+          "description": "Enables or disables the button (disabled: dimmed, ignores clicks).",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setLabel",
+          "method": false,
+          "description": "Changes the label.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            },
+            {
+              "name": "label",
+              "type": "string|number|nil",
+              "optional": false,
+              "description": "new label (up to 64 characters)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setSelected",
+          "method": false,
+          "description": " UI-18: a tab's selected look on or off (no UObject call when unchanged).\nTurns the selected look on or off.",
+          "since": "0.28.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: selected (boolean)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the button's tooltip.",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the button.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "button handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "stats",
+          "method": false,
+          "description": "Diagnostic counters of the button hook.",
+          "since": "0.3.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "table<string, any>",
+              "name": "stats",
+              "description": "diagnostic counters (a copy; not part of the semver API)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.checkbox",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a checkbox, or updates the one with the same id.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.CheckboxOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "checkbox handle"
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "method": false,
+          "description": "Whether the checkbox is ticked.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "checked",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the checkbox is drawn now.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the checkbox (idempotent).",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Ticks or unticks the checkbox; never calls `onChange`.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            },
+            {
+              "name": "checked",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setEnabled",
+          "method": false,
+          "description": "Enables or disables the checkbox.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the checkbox's tooltip.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the checkbox.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "checkbox handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.choice",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a choice (a picker with arrows), or updates the one with the same id.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ChoiceOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "choice handle"
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "method": false,
+          "description": "The selected option.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "index",
+              "description": ""
+            },
+            {
+              "type": "string",
+              "name": "option",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the choice is drawn now.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "range",
+          "method": false,
+          "description": "Builds the option strings for a numeric range, for `create`'s `options`.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ChoiceRangeOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string[]",
+              "name": "options",
+              "description": "`extra` first, then min to max by step"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the choice (idempotent).",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Selects an option; never calls `onChange`.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            },
+            {
+              "name": "index",
+              "type": "integer",
+              "optional": false,
+              "description": "1 to the option count"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setEnabled",
+          "method": false,
+          "description": "Enables or disables the choice.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the choice's tooltip (a choice with widget \"game\" takes none).",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the choice.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "choice handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.confirm",
+      "description": "",
+      "functions": [
+        {
+          "name": "close",
+          "method": false,
+          "description": "Closes the open confirm as a cancel (`onCancel` runs).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "isOpen",
+          "method": false,
+          "description": "Whether a confirm dialog is open.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "open",
+          "method": false,
+          "description": "Opens a confirm dialog; one at a time per mod (a second open raises).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ConfirmOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "ok",
+              "description": "always true"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.debug",
+      "description": "",
+      "functions": [
+        {
+          "name": "audit",
+          "method": false,
+          "description": "Walks a window's (or a game screen's) elements, logs one line each and each rule fault (core.ui.debug.audit).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.AuditOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.Ui.AuditResult",
+              "name": "result",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "overlaps",
+          "method": false,
+          "description": "Lists the drawn widgets whose on-screen rectangle intersects an element's (core.ui.debug.overlaps).",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the element handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]?",
+              "name": "list",
+              "description": "entries { path, class, rect = { l, t, r, b }, element? }; empty when nothing overlaps; nil when it can't check"
+            },
+            {
+              "type": "string|table",
+              "name": "info",
+              "description": "a diagnostic table, or the reason when the first value is nil"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.dropdown",
+      "description": "",
+      "functions": [
+        {
+          "name": "close",
+          "method": false,
+          "description": "Closes its option list if open.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a drop-down, or updates the one with the same id.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.DropdownOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "drop-down handle"
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "method": false,
+          "description": "The selected option.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "index",
+              "description": ""
+            },
+            {
+              "type": "string",
+              "name": "text",
+              "description": ""
+            },
+            {
+              "type": "integer?",
+              "name": "count",
+              "description": "the option's count, if it has one"
+            }
+          ]
+        },
+        {
+          "name": "isOpen",
+          "method": false,
+          "description": "Whether its option list is open.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the drop-down is drawn now.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the drop-down (idempotent).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Selects an option; never calls `onChange`.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the index (1 to the option count)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setEnabled",
+          "method": false,
+          "description": "Enables or disables the drop-down (disabling closes an open list).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: enabled (boolean)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setOptions",
+          "method": false,
+          "description": "Replaces the options; the selection stays while in range, else 1 (or `selected`).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "options (as in create), then an optional selected index"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the drop-down (hiding closes an open list).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "drop-down handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: visible (boolean)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.filterline",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates the active-filter line (SHOWING n OF m, filter plates, CLEAR), or updates the one with the same id.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.FilterlineOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "filter line handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the line is drawn now.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "filter line handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the line (idempotent).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "filter line handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Changes shown, total and/or filters (only the keys given; an empty table raises).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "filter line handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the changes"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the line.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "filter line handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: visible (boolean)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.game",
+      "description": "",
+      "functions": [
+        {
+          "name": "isOpen",
+          "method": false,
+          "description": "Whether the local player has that game screen in the viewport (core.ui.game.isOpen).",
+          "since": "0.13.0",
+          "params": [
+            {
+              "name": "host",
+              "type": "string",
+              "optional": false,
+              "description": "a game screen name (\"createServer\")"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "open",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Removes a watcher game.watch returned (core.ui.game.unwatch); a token it never issued raises.",
+          "since": "0.13.0",
+          "params": [
+            {
+              "name": "token",
+              "type": "integer",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Calls fn when a game screen opens, closes or is lost (core.ui.game.watch).",
+          "since": "0.13.0",
+          "params": [
+            {
+              "name": "host",
+              "type": "string",
+              "optional": false,
+              "description": "a game screen name (\"createServer\")"
+            },
+            {
+              "name": "fn",
+              "type": "fun(screen?: userdata, info: Nucleus.Ui.GameEvent)",
+              "optional": false,
+              "description": "screen is valid only until the callback returns and nil for closed and lost; never store it"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "token",
+              "description": "for unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.game.grid",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Lays a game screen's HorizontalBox out as rows (core.ui.game.grid.create).",
+          "since": "0.39.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.GameGridCreateOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "marker",
+          "method": false,
+          "description": "Whether item pos's dot is set (core.ui.game.grid.marker); the grid needs marker = true.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the grid handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "on",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Puts every game child back in the box in the game's order (core.ui.game.grid.remove); removing it again does nothing.",
+          "since": "0.39.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the grid handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setMarker",
+          "method": false,
+          "description": "Shows or hides item pos's custom-value dot (core.ui.game.grid.setMarker); the grid needs marker = true.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the grid handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.game.tabs",
+      "description": "",
+      "functions": [
+        {
+          "name": "askReset",
+          "method": false,
+          "description": " UI design system story 39 (core 0.56.0, feature ui.game.tabs.askReset): askReset(handle) -> boolean opens the reset confirm\n of a bar made with onReset, as X on the screen does (on the next UI tick: a click's hook can't open a window). false (and\n nothing opens) when no custom value shows, or while a window of core is open, a text box types or the Settings overlay is\n open (the key loop's drop rules). It raises for a bar without onReset. A hint bar's RESET TAB click calls it.\nOpens the bar's reset confirm as X does, on the next UI tick (core.ui.game.tabs.askReset); the bar needs onReset.",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "asked",
+              "description": "false when no custom value shows or the key loop's drop rules apply (a core window open, a text box typing)"
+            }
+          ]
+        },
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates (or replaces) a tab bar over a game screen's own rows (core.ui.game.tabs.create).",
+          "since": "0.38.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.GameTabsCreateOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the bar and puts every game row back in the box in the game's order (core.ui.game.tabs.remove).",
+          "since": "0.38.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "select",
+          "method": false,
+          "description": "Shows a tab now without running onSelect (core.ui.game.tabs.select).",
+          "since": "0.38.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "selected",
+          "method": false,
+          "description": "The selected tab's id (core.ui.game.tabs.selected).",
+          "since": "0.38.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "name": "id",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "setBadge",
+          "method": false,
+          "description": "Sets or clears a tab's badge text (core.ui.game.tabs.setBadge).",
+          "since": "0.38.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setKeys",
+          "method": false,
+          "description": "Turns the bar's LB/RB and Q/E keys on or off (core.ui.game.tabs.setKeys).",
+          "since": "0.38.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.game.worldtabs",
+      "description": "",
+      "functions": [
+        {
+          "name": "askReset",
+          "method": false,
+          "description": "Opens core's reset confirm for the shown tab, as X does (core.ui.game.worldTabs.askReset); the bar needs onReset.",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "asked",
+              "description": "false when keys are off or no custom value shows"
+            }
+          ]
+        },
+        {
+          "name": "create",
+          "method": false,
+          "description": "Adopts the game's own World Settings tab bar on Create World (core.ui.game.worldTabs.create).",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.WorldTabsCreateOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Gives the game's tab bar back: elements, labels and theme restored (core.ui.game.worldTabs.remove).",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "select",
+          "method": false,
+          "description": "Shows one of the game's tabs without running onSelect (core.ui.game.worldTabs.select).\n\n```lua\nid:\n    | \"expedition\"\n    | \"crew\"\n    | \"enemies\"\n    | \"supplies\"\n```",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "selected",
+          "method": false,
+          "description": "The shown tab's id (core.ui.game.worldTabs.selected).\n\n```lua\nid:\n    | \"expedition\"\n    | \"crew\"\n    | \"enemies\"\n    | \"supplies\"\n```",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "\"crew\"|\"enemies\"|\"expedition\"|\"supplies\"",
+              "name": "id",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "setBadge",
+          "method": false,
+          "description": "Sets or clears a short text after a game tab's label (core.ui.game.worldTabs.setBadge).\n\n```lua\nid:\n    | \"expedition\"\n    | \"crew\"\n    | \"enemies\"\n    | \"supplies\"\n```",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setKeys",
+          "method": false,
+          "description": "Turns the bar's LB/RB and Q/E keys on or off (core.ui.game.worldTabs.setKeys).",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "stats",
+          "method": false,
+          "description": "Diagnostic counters (core.ui.game.worldTabs.stats); not semver API.",
+          "since": "0.53.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table<string, any>",
+              "name": "stats",
+              "description": "a copy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.hints",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates (or replaces) a key-hint bar (core.ui.hints.create) at the bottom of a window or in a game screen's container.",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.HintsCreateOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes a hint bar (core.ui.hints.remove); removing it again does nothing.",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Replaces a hint bar's items (core.ui.hints.set), under the same rules as create.",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.hud",
+      "description": "",
+      "functions": [
+        {
+          "name": "find",
+          "method": false,
+          "description": "The live in-viewport HUD of the local player; valid only until the current game-thread callback returns, never store it.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "userdata?",
+              "name": "hud",
+              "description": "the HUD widget, or nil"
+            }
+          ]
+        },
+        {
+          "name": "isVisible",
+          "method": false,
+          "description": "Whether the live HUD exists and is drawn.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "stats",
+          "method": false,
+          "description": "Diagnostic counters of the HUD poller.",
+          "since": "0.2.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "table<string, any>",
+              "name": "stats",
+              "description": "diagnostic counters (a copy; not part of the semver API)"
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Stops a watcher.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "token",
+              "type": "integer",
+              "optional": false,
+              "description": "from watch"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Watches the HUD: `fn` gets the HUD (nil for `lost`) and an info table on attach, show, hide and loss.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "fn",
+              "type": "fun(hud: userdata|nil, info: { event: \"attached\"|\"hidden\"|\"lost\"|\"shown\", reason: string?, path: string?, visible: boolean? })",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "token",
+              "description": "pass to unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.image",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates an image or icon, or updates the one with the same id.",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ImageOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "image handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the image is drawn now.",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "image handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the image (idempotent).",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "image handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Changes the image's source or dimming (at least one key).",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "image handle"
+            },
+            {
+              "name": "changes",
+              "type": "Nucleus.Ui.ImageChanges",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the image's tooltip.",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "image handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the image.",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "image handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "status",
+          "method": false,
+          "description": " Core story 50: whether the image shows its picture: \"ok\" (it does), \"pending\" (not drawn yet: no live widget, or its\n texture waits for the next UI tick), \"none\" (no source: a spacer), or \"failed\", reason (a file or cache image that\n can't be shown, drawn as the placeholder; or a game texture that can't be loaded and has no fallback icon: \"the\n texture could not be loaded\"; with core's fallback icon shown it is \"ok\").\nWhether the image shows its picture: \"ok\", \"pending\", \"none\" (no source) or \"failed\" with a reason.\n\n```lua\nstatus:\n    | \"ok\"\n    | \"pending\"\n    | \"none\"\n    | \"failed\"\n```",
+          "since": "0.33.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "image handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "\"failed\"|\"none\"|\"ok\"|\"pending\"",
+              "name": "status",
+              "description": ""
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "why it failed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.journal",
+      "description": "",
+      "functions": [
+        {
+          "name": "find",
+          "method": false,
+          "description": "The local player's Journal while it is in the viewport; valid only until the current game-thread callback returns, never store it.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "userdata?",
+              "name": "journal",
+              "description": "the Journal widget, or nil"
+            }
+          ]
+        },
+        {
+          "name": "isOpen",
+          "method": false,
+          "description": "Whether a Journal of the local player is in the viewport.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "stats",
+          "method": false,
+          "description": "Diagnostic counters of the Journal host.",
+          "since": "0.3.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "table<string, any>",
+              "name": "stats",
+              "description": "diagnostic counters (a copy; not part of the semver API)"
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Stops a watcher; a token journal.watch never issued raises.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "token",
+              "type": "integer",
+              "optional": false,
+              "description": "from watch"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Watches the Journal: `fn` gets the Journal (nil for `closed` and `lost`) and an info table; `page` is \"map\" while the map page shows.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "fn",
+              "type": "fun(journal: userdata|nil, info: { event: \"closed\"|\"lost\"|\"opened\", reason: string?, path: string?, page: string? })",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "token",
+              "description": "pass to unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.list",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a scrolling list, or updates the one with the same id.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ListOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "list handle"
+            }
+          ]
+        },
+        {
+          "name": "isFrozen",
+          "method": false,
+          "description": "Whether `onFocus` is held back (by setFrozen or freezeWhenCovered).",
+          "since": "0.52.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "list handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "frozen",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the list is drawn now.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "list handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the list (idempotent).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "list handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setFrozen",
+          "method": false,
+          "description": " Story 25: setFrozen(handle, frozen) holds back the list's onFocus (focus moves are recorded); thawing runs one catch-up\n onFocus for the current row when it differs from the last one fired. isFrozen(handle) -> boolean: frozen by\n setFrozen, or by freezeWhenCovered while another window is above the list's.\nHolds back (or releases) the list's `onFocus`; releasing runs one catch-up call.",
+          "since": "0.52.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "list handle"
+            },
+            {
+              "name": "frozen",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setStyle",
+          "method": false,
+          "description": "Replaces the list's style.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "list handle"
+            },
+            {
+              "name": "style",
+              "type": "(Nucleus.Ui.ElementStyle)",
+              "optional": true,
+              "description": "new style"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the list.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "list handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.menu",
+      "description": "",
+      "functions": [
+        {
+          "name": "isOpen",
+          "method": false,
+          "description": " ---- public: isOpen, watch, unwatch\nWhether a title menu of the local player is in the viewport.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Stops a watcher; a token menu.watch never issued raises.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "token",
+              "type": "integer",
+              "optional": false,
+              "description": "from watch"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Watches the title menu: `fn` gets the menu widget (nil for `lost`; valid only inside the callback) and an info table.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "fn",
+              "type": "fun(menu: userdata|nil, info: { event: \"hidden\"|\"lost\"|\"opened\"|\"shown\", reason: string?, path: string? })",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "token",
+              "description": "pass to unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.menu.entry",
+      "description": "",
+      "functions": [
+        {
+          "name": "entry",
+          "method": false,
+          "description": "Adds this mod's button to the title-screen menu, directly above QUIT (one per mod).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.MenuEntryOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "menu entry handle"
+            }
+          ]
+        },
+        {
+          "name": "removeEntry",
+          "method": false,
+          "description": "Takes the entry out of the menu (idempotent).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "handle that menu.entry returned"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.notice",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a notice bar (a status line of fixed height), or updates the one with the same id.",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.NoticeOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "notice handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the notice is drawn now.",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "notice handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the notice (idempotent).",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "notice handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Changes level, text and/or action (only the keys given; an empty table raises).",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "notice handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the changes"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the notice (hidden: collapsed).",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "notice handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: visible (boolean)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.panel",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a panel (a container for other elements), or updates the one with the same id.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.PanelOpts",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "panel handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the panel is drawn now.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "move",
+          "method": false,
+          "description": "Moves one child to a position.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            },
+            {
+              "name": "child",
+              "type": "table",
+              "optional": false,
+              "description": "handle of a child of this panel"
+            },
+            {
+              "name": "index",
+              "type": "integer",
+              "optional": false,
+              "description": "new position, 1 to the child count"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "order",
+          "method": false,
+          "description": "The panel's children, in order.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table[]",
+              "name": "handles",
+              "description": "child handles"
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the panel (idempotent).",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setOrder",
+          "method": false,
+          "description": "Reorders the panel's children; `list` holds each child handle exactly once.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            },
+            {
+              "name": "list",
+              "type": "table[]",
+              "optional": false,
+              "description": "all child handles in the new order"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setStyle",
+          "method": false,
+          "description": "Replaces the panel's style.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            },
+            {
+              "name": "style",
+              "type": "(Nucleus.Ui.ElementStyle)",
+              "optional": true,
+              "description": "new style"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the panel and its children.",
+          "since": "0.3.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "panel handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.progress",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a progress bar or step progress, or updates the one with the same id.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ProgressOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "progress handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the progress is drawn now.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "progress handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the progress (idempotent).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "progress handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Sets the progress (0..1 for a bar, steps done for step progress).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "progress handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the value"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the progress.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "progress handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: visible (boolean)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.row",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a row (a horizontal container), or updates the one with the same id.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.RowOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "row handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the row is drawn now.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "marker",
+          "method": false,
+          "description": "Whether the custom-value dot shows (the row needs `marker = true`).",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "shown",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the row (idempotent).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "resetFocused",
+          "method": false,
+          "description": " UI design system story 39 (core 0.56.0, feature ui.row.resetFocused): core.ui.row.resetFocused(where) -> boolean. where is\n a window handle (the row that last held focus in it) or a game screen's name (the marker row that last held keyboard focus\n there, which the key loop remembers). The row's onReset(handle, \"keys\") runs when its dot shows; false and nothing else\n otherwise. A click on a hint bar's RESET ROW calls it (the click moves focus to the hint, the row is remembered).\nRuns the focused row's `onReset(handle, \"keys\")` when its custom-value dot shows (a hint bar's RESET ROW).",
+          "since": "0.56.0",
+          "params": [
+            {
+              "name": "where",
+              "type": "string|table",
+              "optional": false,
+              "description": "a window handle, or a game screen's name"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "reset",
+              "description": "whether an `onReset` ran"
+            }
+          ]
+        },
+        {
+          "name": "setHelp",
+          "method": false,
+          "description": "Changes the row's help text (nil clears it).",
+          "since": "0.15.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the help"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setLabel",
+          "method": false,
+          "description": "Changes a game-style row's label.",
+          "since": "0.15.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the label"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setLabelAlign",
+          "method": false,
+          "description": "Changes a game-style row's label justification (nil: the game row's own).",
+          "since": "0.50.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the alignment"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setLocked",
+          "method": false,
+          "description": " Core story 38: a row that stays in place in a reorderable list. A change cancels a drag or a carry in its list.\nLocks a row in place in a reorderable list, or unlocks it.",
+          "since": "0.16.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: locked (boolean)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setMarker",
+          "method": false,
+          "description": "Shows or hides the custom-value dot (the row needs `marker = true`).",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: shown (boolean)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setStyle",
+          "method": false,
+          "description": "Replaces the row's style.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "style",
+              "type": "(Nucleus.Ui.ElementStyle)",
+              "optional": true,
+              "description": "new style"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the row and its children.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "row handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.screen",
+      "description": "",
+      "functions": [
+        {
+          "name": "close",
+          "method": false,
+          "description": "Closes a window and every window above it (core.ui.screen.close).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the window handle screen.open returned"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "debugDevice",
+          "method": false,
+          "description": " Core story 55: core.ui.debug.device(nil | \"gamepad\" | \"keyboard\"): overrides device() for tests (nil: off). Key hints\n swap their glyphs at once. Returns the device now. Core story 58: \"gamepad:<family>\" (a family of F.FAMILIES) sets the\n pad family too; plain \"gamepad\" overrides it to none (Kenney's glyphs).\nOverrides device() for tests (core.ui.debug.device); key hints swap their glyphs at once.",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "\"gamepad\"|\"keyboard\"",
+              "name": "device",
+              "description": "the device now"
+            },
+            {
+              "type": "string?",
+              "name": "family",
+              "description": "the pad family now"
+            }
+          ]
+        },
+        {
+          "name": "device",
+          "method": false,
+          "description": " Core story 55: core.ui.device() -> \"gamepad\" | \"keyboard\" (the last-used device, CommonInput's current input type).\n Core story 58: \"gamepad\", family (the first Steam Input pad's family, or nil) | \"keyboard\".\nThe last-used input device (core.ui.device): \"gamepad\" with the pad's family, or \"keyboard\".\n\n```lua\ndevice:\n    | \"gamepad\"\n    | \"keyboard\"\n```",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "\"gamepad\"|\"keyboard\"",
+              "name": "device",
+              "description": ""
+            },
+            {
+              "type": "string?",
+              "name": "family",
+              "description": "xbox, playstation, switch, steamdeck, steam or generic; only while the gamepad is current and Steam Input knows the pad (core 0.45.0)"
+            }
+          ]
+        },
+        {
+          "name": "focus",
+          "method": false,
+          "description": " UI-18: core.ui.focus(handle) -> true | nil, reason.\nMoves focus to an element of this mod on its top open window (core.ui.focus); a row takes its first focusable control.",
+          "since": "0.28.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the element handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean|nil",
+              "name": "ok",
+              "description": "true, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "not on top window"
+            }
+          ]
+        },
+        {
+          "name": "isOpen",
+          "method": false,
+          "description": "Whether a window is open (core.ui.screen.isOpen).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the window handle screen.open returned"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "open",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "open",
+          "method": false,
+          "description": "Opens a full-screen window over the title-screen menu (core.ui.screen.open), or returns the handle of one already open.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.ScreenOpenOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "window",
+              "description": "the window handle (for close, isOpen, place = { screen = window })"
+            }
+          ]
+        },
+        {
+          "name": "top",
+          "method": false,
+          "description": "This mod's top open window (core.ui.screen.top).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table?",
+              "name": "window",
+              "description": "the window handle, or nil when none is open"
+            }
+          ]
+        },
+        {
+          "name": "unwatch",
+          "method": false,
+          "description": "Removes a watcher screen.watch returned (core.ui.screen.unwatch); a token it never issued raises.",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "token",
+              "type": "integer",
+              "optional": false,
+              "description": "the token screen.watch returned"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "watch",
+          "method": false,
+          "description": "Calls fn when one of this mod's windows opens, closes or is lost (core.ui.screen.watch).",
+          "since": "0.7.0",
+          "params": [
+            {
+              "name": "fn",
+              "type": "fun(window: table, info: Nucleus.Ui.ScreenEvent)",
+              "optional": false,
+              "description": "the callback"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "integer",
+              "name": "token",
+              "description": "for unwatch"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.slider",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a slider with a number box, or updates the one with the same id.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.SliderOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "slider handle"
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "method": false,
+          "description": "The value (nil while at Default).",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "number?",
+              "name": "value",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the slider is drawn now.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the slider (idempotent).",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Sets the value (nil: Default); never calls `onChange`.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the value"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setDefault",
+          "method": false,
+          "description": "Changes the value of Default (and optionally the hint); a custom value stays.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            },
+            {
+              "name": "defaultValue",
+              "type": "number",
+              "optional": false,
+              "description": "inside min..max"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "optional hint (string or nil); left out keeps the current one"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setEnabled",
+          "method": false,
+          "description": "Enables or disables the slider.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the slider's tooltip.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the slider.",
+          "since": "0.10.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "slider handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.spinner",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a busy spinner, or updates the one with the same id.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.SpinnerOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "spinner handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the spinner is drawn now.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "spinner handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the spinner (idempotent).",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "spinner handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the spinner.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "spinner handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: visible (boolean)"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.tabs",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates (or replaces) a tab bar (core.ui.tabs.create).",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.TabsCreateOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes a tab bar (core.ui.tabs.remove); removing it again does nothing.",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "reset",
+          "method": false,
+          "description": " Core story 59: reset(handle) -> boolean: core's confirm for the selected tab (false: no custom value shows).\nOpens core's reset confirm for the selected tab (core.ui.tabs.reset); the bar needs onReset.",
+          "since": "0.37.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "opened",
+              "description": "false (and nothing opens) when no custom value shows"
+            }
+          ]
+        },
+        {
+          "name": "select",
+          "method": false,
+          "description": "Selects a tab without running onSelect (core.ui.tabs.select).",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "selected",
+          "method": false,
+          "description": "The selected tab's id (core.ui.tabs.selected).",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "name": "id",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "setBadge",
+          "method": false,
+          "description": "Sets or clears a tab's badge text (core.ui.tabs.setBadge).",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setDisabled",
+          "method": false,
+          "description": "Disables or enables a tab (core.ui.tabs.setDisabled); the selected tab can't be disabled.",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setKeys",
+          "method": false,
+          "description": "Turns the bar's LB/RB and Q/E keys on or off (core.ui.tabs.setKeys).",
+          "since": "0.36.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "the bar handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.text",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a text element, or updates the one with the same id.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.TextOpts",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "element handle"
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the element is drawn now.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "element handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the element (idempotent).",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "element handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Changes the text shown.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "element handle"
+            },
+            {
+              "name": "text",
+              "type": "string|number|nil",
+              "optional": false,
+              "description": "new text (nil: empty)"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setStyle",
+          "method": false,
+          "description": "Replaces the element's style.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "element handle"
+            },
+            {
+              "name": "style",
+              "type": "(Nucleus.Ui.ElementStyle)",
+              "optional": true,
+              "description": "new style (nil: the default)"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the text's tooltip.",
+          "since": "0.8.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "element handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the element.",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "element handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "stats",
+          "method": false,
+          "description": "Diagnostic counters of the UI layer.",
+          "since": "0.2.0",
+          "params": [],
+          "returns": [
+            {
+              "type": "table<string, any>",
+              "name": "stats",
+              "description": "diagnostic counters (a copy; not part of the semver API)"
+            }
+          ]
+        },
+        {
+          "name": "tagOf",
+          "method": false,
+          "description": " The tag a widget of this mod's element carries (for tests and diagnostics).\nThe widget tag this mod's element `id` carries (for tests and diagnostics).",
+          "since": "0.2.0",
+          "params": [
+            {
+              "name": "id",
+              "type": "string",
+              "optional": false,
+              "description": "element id"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "name": "tag",
+              "description": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.textbox",
+      "description": "",
+      "functions": [
+        {
+          "name": "create",
+          "method": false,
+          "description": "Creates a single-line text box, or updates the one with the same id.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "opts",
+              "type": "Nucleus.Ui.TextboxOpts",
+              "optional": false,
+              "description": ""
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "handle",
+              "description": "text box handle"
+            }
+          ]
+        },
+        {
+          "name": "get",
+          "method": false,
+          "description": "The text in the box.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no further arguments (extra ones raise)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string",
+              "name": "text",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "isShown",
+          "method": false,
+          "description": "Whether the text box is drawn now.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            }
+          ],
+          "returns": [
+            {
+              "type": "boolean",
+              "name": "",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "method": false,
+          "description": "Removes the text box (idempotent).",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "set",
+          "method": false,
+          "description": "Sets the text; never calls `onChange` or `onCommit`.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "one argument: the text"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setEnabled",
+          "method": false,
+          "description": "Enables or disables the text box.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            },
+            {
+              "name": "enabled",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setTooltip",
+          "method": false,
+          "description": "Sets or clears the text box's tooltip.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "the tooltip, one argument: string|table<string,string>|nil"
+            }
+          ],
+          "returns": []
+        },
+        {
+          "name": "setVisible",
+          "method": false,
+          "description": "Shows or hides the text box.",
+          "since": "0.25.0",
+          "params": [
+            {
+              "name": "h",
+              "type": "table",
+              "optional": false,
+              "description": "text box handle"
+            },
+            {
+              "name": "visible",
+              "type": "boolean",
+              "optional": false,
+              "description": ""
+            }
+          ],
+          "returns": []
+        }
+      ]
+    },
+    {
+      "module": "nucleus.ui.theme",
+      "description": "",
+      "functions": [
+        {
+          "name": "get",
+          "method": false,
+          "description": "A deep copy of a theme's tokens (core.ui.theme.get); changing it changes nothing in core.\n\n```lua\nname:\n    | \"nightmare\"\n    | \"nucleus\"\n```",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "name",
+              "type": "\"nightmare\"|\"nucleus\"",
+              "optional": false,
+              "description": "the theme"
+            },
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "table",
+              "name": "tokens",
+              "description": ""
+            }
+          ]
+        },
+        {
+          "name": "names",
+          "method": false,
+          "description": "The theme names (core.ui.theme.names), a new list each call.",
+          "since": "0.41.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "ignored; extra arguments raise"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string[]",
+              "name": "names",
+              "description": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

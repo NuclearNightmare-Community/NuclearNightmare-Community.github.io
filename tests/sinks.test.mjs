@@ -7,14 +7,14 @@ import { FIXTURES, ROOT, loadTerminal, vocab } from './helpers.mjs';
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'";
 // The mods page also loads the mods' icons: GitHub release assets and the host they redirect to (checked 2026-11-21).
 const CSP_MODS = CSP.replace("img-src 'self';", "img-src 'self' https://github.com https://release-assets.githubusercontent.com;");
-const CSP_OF = { 'index.html': CSP, 'mods/index.html': CSP_MODS, 'install/index.html': CSP, 'install/safety/index.html': CSP };
-const PAGES = ['index.html', 'mods/index.html', 'install/index.html', 'install/safety/index.html'];
+const CSP_OF = { 'index.html': CSP, 'mods/index.html': CSP_MODS, 'api/index.html': CSP, 'install/index.html': CSP, 'install/safety/index.html': CSP };
+const PAGES = ['index.html', 'mods/index.html', 'api/index.html', 'install/index.html', 'install/safety/index.html'];
 const NOTICE = 'A community-made project. Not affiliated with or endorsed by the developers of Nuclear Nightmare.';
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const scripts = readdirSync(join(ROOT, 'assets')).filter((f) => f.endsWith('.js'));
 
 test('no HTML or code sinks in assets/*.js', () => {
-  assert.deepEqual(scripts.sort(), ['catalog.js', 'mods.js', 'render.js', 'terminal.js']);
+  assert.deepEqual(scripts.sort(), ['api.js', 'catalog.js', 'mods.js', 'render.js', 'terminal.js']);
   const banned = [
     /innerHTML/, /outerHTML/, /insertAdjacentHTML/, /document\s*\.\s*write/, /\beval\s*\(/, /new\s+Function/, /\bFunction\s*\(/,
     /\.on[a-z]+\s*=(?!=)/, /setAttribute\(\s*['"`]on/i, /setAttribute\(\s*[^'"`]/, /\.src\s*=(?!=)/, /\.href\s*=(?!=)/, /createContextualFragment/,
@@ -95,12 +95,12 @@ test('scope icons are our own plain SVGs, one per fixed key', () => {
   }
 });
 
-const UP = { 'index.html': '', 'mods/index.html': '../', 'install/index.html': '../', 'install/safety/index.html': '../../' };
+const UP = { 'index.html': '', 'mods/index.html': '../', 'api/index.html': '../', 'install/index.html': '../', 'install/safety/index.html': '../../' };
 const FEEDBACK = 'https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues';
 
 test('every page: favicon, terminal.js in <head>, the skip link first, the tab bar in order with aria-current', () => {
   // The page itself is aria-current="page"; the safety page sits under INSTALL, so that tab marks the current section ("true").
-  const current = { 'index.html': 'EXIT', 'mods/index.html': 'MODS', 'install/index.html': 'INSTALL', 'install/safety/index.html': 'INSTALL' };
+  const current = { 'index.html': 'EXIT', 'mods/index.html': 'MODS', 'api/index.html': 'API', 'install/index.html': 'INSTALL', 'install/safety/index.html': 'INSTALL' };
   const currentValue = { 'install/safety/index.html': 'true' };
   for (const p of PAGES) {
     const html = read(p);
@@ -116,13 +116,14 @@ test('every page: favicon, terminal.js in <head>, the skip link first, the tab b
     const nav = body.match(/<nav class="tabs" id="tabs" aria-label="Site">([\s\S]*?)<\/nav>/)[1];
     assert.ok(nav.includes('<span class="path" id="prompt" aria-hidden="true">'), `${p}: the prompt path is decorative`);
     const tabs = [...nav.matchAll(/<a href="([^"]*)"(?: aria-current="(page|true)")?>([^<]*)<\/a>/g)].map((m) => ({ href: m[1], current: m[2], text: m[3] }));
-    assert.deepEqual(tabs.map((t) => t.text), ['MODS', 'INSTALL', 'FEEDBACK', 'EXIT'], `${p}: tab order`);
+    assert.deepEqual(tabs.map((t) => t.text), ['MODS', 'INSTALL', 'API', 'FEEDBACK', 'EXIT'], `${p}: tab order`);
     assert.deepEqual(tabs.filter((t) => t.current).map((t) => [t.text, t.current]), [[current[p], currentValue[p] ?? 'page']], `${p}: aria-current`);
     const resolve = (href) => new URL(href, `https://x.test/${p}`).href;
     assert.equal(resolve(tabs[0].href), 'https://x.test/mods/');
     assert.equal(resolve(tabs[1].href), 'https://x.test/install/');
-    assert.equal(tabs[2].href, FEEDBACK);
-    assert.equal(resolve(tabs[3].href), 'https://x.test/');
+    assert.equal(resolve(tabs[2].href), 'https://x.test/api/');
+    assert.equal(tabs[3].href, FEEDBACK);
+    assert.equal(resolve(tabs[4].href), 'https://x.test/');
     const wordmark = body.match(/<a class="wordmark" href="([^"]*)">/);
     assert.ok(wordmark && resolve(wordmark[1]) === 'https://x.test/', `${p}: wordmark links home`);
     assert.ok(body.includes('<button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" hidden>'), `${p}: theme button hidden until the script runs`);
@@ -245,11 +246,11 @@ const INSTALL_IMAGES = ['install/img/step1-download.png', 'install/img/step2-ask
 
 test('the published files hold only our two fonts (with their licences) and no image but our SVGs and the install screenshots', () => {
   const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
-  const files = ['index.html', ...walk('mods'), ...walk('install'), ...walk('assets')];
+  const files = ['index.html', ...walk('mods'), ...walk('install'), ...walk('api'), ...walk('assets')];
   assert.ok(files.includes('install/safety/index.html'));
   assert.deepEqual(files.filter((f) => f.startsWith('assets/fonts/')).sort(), FONT_FILES);
   assert.deepEqual(files.filter((f) => f.endsWith('.png')).sort(), INSTALL_IMAGES);
-  for (const f of files.filter((x) => !x.startsWith('assets/fonts/') && !INSTALL_IMAGES.includes(x) && x !== 'install/img/TODO-user-shots.md')) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
+  for (const f of files.filter((x) => !x.startsWith('assets/fonts/') && !INSTALL_IMAGES.includes(x) && x !== 'install/img/TODO-user-shots.md' && x !== 'api/nucleus.json')) assert.ok(/\.(html|css|js|svg)$/.test(f), `unexpected published file ${f}`);
   assert.deepEqual(files.filter((f) => f.endsWith('.svg')).sort(), [
     'assets/favicon.svg', 'assets/scope/both.svg', 'assets/scope/client.svg', 'assets/scope/host-plus.svg', 'assets/scope/host.svg', 'assets/scope/unknown.svg',
   ]);
