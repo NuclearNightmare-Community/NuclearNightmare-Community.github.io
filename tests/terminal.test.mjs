@@ -45,6 +45,11 @@ function page({ home = true } = {}) {
     feedback: add(nav, 'a', { href: 'https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues' }),
     exit: add(nav, 'a', { href: '../' }),
   };
+  const look = add(doc.body, 'div', { id: 'look-switch', role: 'group', hidden: '' });
+  const lookButtons = {
+    terminal: add(look, 'button', { class: 'look-btn', 'data-look': 'terminal', 'aria-pressed': 'true' }),
+    panel: add(look, 'button', { class: 'look-btn', 'data-look': 'panel', 'aria-pressed': 'false' }),
+  };
   const button = add(doc.body, 'button', { id: 'theme-toggle', 'aria-pressed': 'false', hidden: '' });
   const crtButton = add(doc.body, 'button', { id: 'crt-toggle', 'aria-pressed': 'false', hidden: '' });
   let typed = null;
@@ -56,7 +61,7 @@ function page({ home = true } = {}) {
     add(boot, 'span', { class: 'cursor' });
     rest = add(boot, 'span', { id: 'boot-rest' });
   }
-  return { doc, button, crtButton, tabs, typed, rest, html: doc.documentElement };
+  return { doc, look, lookButtons, button, crtButton, tabs, typed, rest, html: doc.documentElement };
 }
 
 const env = (p, { local = fakeStorage(), session = fakeStorage(), win = fakeWin() } = {}) => ({ doc: p.doc, win, storage: { local, session } });
@@ -205,7 +210,7 @@ test('degauss: only after a plain click on one of our tab links, once, and for 4
   const p = page();
   const session = fakeStorage();
   const e = env(p, { session });
-  assert.equal(T.markTabClicks(e), 3, 'MODS, INSTALL and EXIT; not the off-site FEEDBACK');
+  assert.equal(T.markTabClicks(e), 3, 'MODS, INSTALL and HOME; not the off-site FEEDBACK');
   p.tabs.feedback.dispatch('click');
   assert.equal(session.data.has('nn-site-degauss'), false);
   for (const [k, v] of [['ctrlKey', true], ['metaKey', true], ['shiftKey', true], ['altKey', true], ['button', 1]]) {
@@ -344,4 +349,154 @@ test('CRT FX: turning it off while the boot text types completes it at once', ()
   win.flush();
   assert.equal(p.typed.textContent, T.BOOT_LINES.join('\n'));
   assert.equal(p.rest.textContent, '');
+});
+
+// ---- The look: Terminal (default) or Panel, stored under nn-site-look.
+
+test('look: Terminal on a first visit, as before (green, CRT FX on unless reduced motion)', () => {
+  const p = page();
+  const e = env(p);
+  T.initTheme(e);
+  assert.equal(T.initLook(e), 'terminal');
+  assert.equal(T.initCrt(e), true);
+  assert.equal(p.html.getAttribute('data-look'), 'terminal');
+  assert.equal(p.html.getAttribute('data-theme'), 'green');
+  assert.equal(p.html.getAttribute('data-crt'), 'on');
+  assert.equal(T.LOOK_KEY, 'nn-site-look');
+});
+
+test('look: a stored Panel is on <html> before paint, PANEL pressed, CRT FX hidden, no boot typing or degauss', () => {
+  const p = page();
+  const local = fakeStorage({ 'nn-site-look': 'panel', [T.CRT_KEY]: 'on' });
+  const session = fakeStorage({ [T.FX_KEY]: '1' });
+  const win = fakeWin();
+  const e = env(p, { local, session, win });
+  assert.equal(T.initLook(e), 'panel');
+  assert.equal(p.html.getAttribute('data-look'), 'panel');
+  assert.equal(T.initCrt(e), false, 'no CRT effect plays in Panel, whatever is stored');
+  assert.equal(p.html.getAttribute('data-crt'), 'off');
+  assert.equal(local.data.get(T.CRT_KEY), 'on', 'the stored CRT FX choice is kept');
+  assert.equal(T.initDegauss(e), false);
+  assert.equal(p.html.hasAttribute('data-fx'), false);
+  T.initLookSwitch(e);
+  assert.equal(p.look.hasAttribute('hidden'), false);
+  assert.equal(p.lookButtons.panel.getAttribute('aria-pressed'), 'true');
+  assert.equal(p.lookButtons.terminal.getAttribute('aria-pressed'), 'false');
+  assert.equal(T.initCrtToggle(e), p.crtButton);
+  assert.equal(p.crtButton.hasAttribute('hidden'), true, 'CRT FX stays hidden in Panel');
+  assert.equal(T.initBoot(e), 'complete');
+  assert.equal(p.typed.textContent, FULL);
+  assert.equal(win.timers.length, 0);
+});
+
+test('look: any other stored value counts as Terminal', () => {
+  for (const bad of ['x', 'PANEL', ' panel', '', 'panel"><script>', '__proto__', 'terminal']) {
+    const p = page();
+    assert.equal(T.initLook(env(p, { local: fakeStorage({ 'nn-site-look': bad }) })), 'terminal', bad);
+    assert.equal(p.html.getAttribute('data-look'), 'terminal');
+  }
+});
+
+test('look: blocked storage gives Terminal, and the switch still works for the page with no error', () => {
+  const p = page();
+  const e = env(p, { local: fakeStorage({ 'nn-site-look': 'panel' }, { blocked: true }) });
+  assert.equal(T.initLook(e), 'terminal');
+  T.initCrt(e);
+  T.initLookSwitch(e);
+  assert.doesNotThrow(() => p.lookButtons.panel.dispatch('click'));
+  assert.equal(p.html.getAttribute('data-look'), 'panel');
+  assert.equal(p.lookButtons.panel.getAttribute('aria-pressed'), 'true');
+  assert.equal(p.lookButtons.terminal.getAttribute('aria-pressed'), 'false');
+  // No storage object at all.
+  const q = page();
+  assert.equal(T.initLook({ doc: q.doc, win: fakeWin() }), 'terminal');
+});
+
+test('look: Terminal -> Panel -> Terminal: CRT FX off (not stored), no degauss, boot completed, CRT FX hidden; then restored', () => {
+  const p = page();
+  const local = fakeStorage();
+  const win = fakeWin();
+  const e = env(p, { local, session: fakeStorage({ [T.FX_KEY]: '1' }), win });
+  T.initTheme(e);
+  T.initLook(e);
+  T.initCrt(e);
+  assert.equal(T.initDegauss(e), true);
+  T.initLookSwitch(e);
+  T.initCrtToggle(e);
+  assert.equal(T.initBoot(e), 'typing');
+  // The degauss timer, then the first typing step.
+  win.timers.shift().fn();
+  win.timers.shift().fn();
+  assert.ok(p.typed.textContent.length < FULL.length, 'still typing');
+  assert.equal(p.crtButton.hasAttribute('hidden'), false);
+  assert.equal(p.crtButton.getAttribute('aria-pressed'), 'true');
+  p.html.setAttribute('data-fx', 'degauss');
+
+  p.lookButtons.panel.dispatch('click');
+  assert.equal(p.html.getAttribute('data-look'), 'panel');
+  assert.equal(p.html.getAttribute('data-crt'), 'off');
+  assert.equal(p.html.hasAttribute('data-fx'), false, 'the degauss is cleared');
+  assert.equal(p.typed.textContent, FULL, 'the boot text completes at once');
+  assert.equal(p.rest.textContent, '');
+  assert.equal(p.crtButton.hasAttribute('hidden'), true);
+  assert.equal(local.data.get('nn-site-look'), 'panel');
+  assert.equal(local.data.has(T.CRT_KEY), false, 'Panel does not store a CRT FX choice');
+  win.flush();
+  assert.equal(p.typed.textContent, FULL);
+  // A click on CRT FX can't happen (hidden), and does nothing if it did.
+  p.crtButton.dispatch('click');
+  assert.equal(p.html.getAttribute('data-crt'), 'off');
+
+  p.lookButtons.terminal.dispatch('click');
+  assert.equal(p.html.getAttribute('data-look'), 'terminal');
+  assert.equal(p.html.getAttribute('data-crt'), 'on', 'the default CRT FX state again');
+  assert.equal(p.crtButton.hasAttribute('hidden'), false);
+  assert.equal(p.crtButton.getAttribute('aria-pressed'), 'true');
+  assert.equal(p.lookButtons.terminal.getAttribute('aria-pressed'), 'true');
+  assert.equal(local.data.get('nn-site-look'), 'terminal');
+
+  // A stored CRT FX off comes back as off.
+  const q = page();
+  const ql = fakeStorage({ [T.CRT_KEY]: 'off' });
+  const qe = env(q, { local: ql });
+  T.initLook(qe);
+  T.initCrt(qe);
+  T.initLookSwitch(qe);
+  T.initCrtToggle(qe);
+  q.lookButtons.panel.dispatch('click');
+  q.lookButtons.terminal.dispatch('click');
+  assert.equal(q.html.getAttribute('data-crt'), 'off');
+  assert.equal(q.crtButton.getAttribute('aria-pressed'), 'false');
+});
+
+test('look: a press on the look already shown changes nothing; a page without the switch is left alone', () => {
+  const p = page();
+  const e = env(p);
+  T.initLook(e);
+  T.initCrt(e);
+  T.initLookSwitch(e);
+  p.lookButtons.terminal.dispatch('click');
+  assert.equal(p.html.getAttribute('data-look'), 'terminal');
+  assert.equal(p.html.getAttribute('data-crt'), 'on');
+  assert.equal(T.initLookSwitch({ doc: new FakeDocument(), win: fakeWin(), storage: {} }), null);
+});
+
+test('look: auto-run applies the stored look before paint; the switch waits for the DOM', () => {
+  const p = page();
+  const listeners = [];
+  p.doc.readyState = 'loading';
+  p.doc.addEventListener = (type, fn) => listeners.push({ type, fn });
+  const win = fakeWin();
+  const local = fakeStorage({ 'nn-site-look': 'panel' });
+  const session = fakeStorage({ 'nn-site-degauss': '1' });
+  loadTerminal({ document: p.doc, localStorage: local, sessionStorage: session, matchMedia: win.matchMedia, setTimeout: win.setTimeout });
+  assert.equal(p.html.getAttribute('data-look'), 'panel', 'look on <html> at once');
+  assert.equal(p.html.getAttribute('data-crt'), 'off');
+  assert.equal(p.html.hasAttribute('data-fx'), false);
+  assert.equal(p.look.hasAttribute('hidden'), true, 'the switch waits for the DOM');
+  listeners[0].fn();
+  assert.equal(p.look.hasAttribute('hidden'), false);
+  assert.equal(p.crtButton.hasAttribute('hidden'), true);
+  assert.equal(p.rest.textContent, '', 'no typing in Panel');
+  assert.equal(win.timers.length, 0);
 });

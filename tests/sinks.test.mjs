@@ -43,7 +43,7 @@ test('terminal.js sets only its own attributes and builds no markup', () => {
   const src = read('assets/terminal.js');
   const names = [...src.matchAll(/(?:set|remove)Attribute\(\s*'([^']+)'/g)].map((m) => m[1]);
   assert.ok(names.length > 0);
-  for (const n of names) assert.ok(['data-theme', 'data-crt', 'data-fx', 'aria-pressed', 'hidden'].includes(n), n);
+  for (const n of names) assert.ok(['data-look', 'data-theme', 'data-crt', 'data-fx', 'aria-pressed', 'hidden'].includes(n), n);
   assert.ok(!/createElement|appendChild|replaceChildren|fetch\(|XMLHttpRequest|WebSocket/.test(src));
 });
 
@@ -95,12 +95,15 @@ test('scope icons are our own plain SVGs, one per fixed key', () => {
   }
 });
 
+const LOOK_SWITCH = '<div class="look-switch" id="look-switch" role="group" aria-labelledby="look-label" hidden><span class="look-label" id="look-label">Look</span>'
+  + '<button type="button" class="look-btn" data-look="terminal" aria-pressed="true">Terminal</button>'
+  + '<button type="button" class="look-btn" data-look="panel" aria-pressed="false">Panel</button></div>';
 const UP = { 'index.html': '', 'mods/index.html': '../', 'api/index.html': '../', 'install/index.html': '../', 'install/safety/index.html': '../../' };
 const FEEDBACK = 'https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues';
 
 test('every page: favicon, terminal.js in <head>, the skip link first, the tab bar in order with aria-current', () => {
   // The page itself is aria-current="page"; the safety page sits under INSTALL, so that tab marks the current section ("true").
-  const current = { 'index.html': 'EXIT', 'mods/index.html': 'MODS', 'api/index.html': 'API', 'install/index.html': 'INSTALL', 'install/safety/index.html': 'INSTALL' };
+  const current = { 'index.html': 'HOME', 'mods/index.html': 'MODS', 'api/index.html': 'API', 'install/index.html': 'INSTALL', 'install/safety/index.html': 'INSTALL' };
   const currentValue = { 'install/safety/index.html': 'true' };
   for (const p of PAGES) {
     const html = read(p);
@@ -116,7 +119,7 @@ test('every page: favicon, terminal.js in <head>, the skip link first, the tab b
     const nav = body.match(/<nav class="tabs" id="tabs" aria-label="Site">([\s\S]*?)<\/nav>/)[1];
     assert.ok(nav.includes('<span class="path" id="prompt" aria-hidden="true">'), `${p}: the prompt path is decorative`);
     const tabs = [...nav.matchAll(/<a href="([^"]*)"(?: aria-current="(page|true)")?>([^<]*)<\/a>/g)].map((m) => ({ href: m[1], current: m[2], text: m[3] }));
-    assert.deepEqual(tabs.map((t) => t.text), ['MODS', 'INSTALL', 'API', 'FEEDBACK', 'EXIT'], `${p}: tab order`);
+    assert.deepEqual(tabs.map((t) => t.text), ['MODS', 'INSTALL', 'API', 'FEEDBACK', 'HOME'], `${p}: tab order`);
     assert.deepEqual(tabs.filter((t) => t.current).map((t) => [t.text, t.current]), [[current[p], currentValue[p] ?? 'page']], `${p}: aria-current`);
     const resolve = (href) => new URL(href, `https://x.test/${p}`).href;
     assert.equal(resolve(tabs[0].href), 'https://x.test/mods/');
@@ -128,6 +131,19 @@ test('every page: favicon, terminal.js in <head>, the skip link first, the tab b
     assert.ok(wordmark && resolve(wordmark[1]) === 'https://x.test/', `${p}: wordmark links home`);
     assert.ok(body.includes('<button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" hidden>'), `${p}: theme button hidden until the script runs`);
     assert.ok(body.includes('<button type="button" class="theme-toggle crt-toggle" id="crt-toggle" aria-pressed="false" hidden>CRT FX</button>'), `${p}: CRT FX button hidden until the script shows it`);
+    // The LOOK switch: exact markup, hidden until the script shows it, in the case panel before DAY MODE.
+    const panel = body.match(/<div class="panel">([\s\S]*?)\n {2}<\/div>/)[1];
+    const at = panel.indexOf(LOOK_SWITCH);
+    assert.ok(at >= 0, `${p}: the LOOK switch markup`);
+    assert.equal(body.split(LOOK_SWITCH).length, 2, `${p}: one LOOK switch`);
+    assert.ok(at < panel.indexOf('id="theme-toggle"'), `${p}: LOOK before DAY MODE`);
+    // Fonts: only Alumni Sans and Atkinson regular are preloaded, with crossorigin.
+    const preloads = [...head.matchAll(/<link rel="preload"[^>]*>/g)].map((m) => m[0]);
+    assert.deepEqual(preloads, [
+      `<link rel="preload" href="${up}assets/fonts/alumni-sans-var.woff2" as="font" type="font/woff2" crossorigin>`,
+      `<link rel="preload" href="${up}assets/fonts/atkinson-hyperlegible-regular.woff2" as="font" type="font/woff2" crossorigin>`,
+    ], `${p}: font preloads`);
+    assert.ok(!/data-look=|data-crt=/.test(html.replace(LOOK_SWITCH, '')), `${p}: no look or CRT state in the markup, so no JavaScript means Terminal`);
     for (const cls of ['panel-deco', 'case-label', 'static', 'boot']) {
       for (const m of body.matchAll(new RegExp(`<[a-z]+ class="${cls}"[^>]*>`, 'g'))) assert.ok(m[0].includes('aria-hidden="true"'), `${p}: ${cls} decorative`);
     }
@@ -235,16 +251,18 @@ test('the favicon is our own plain SVG', () => {
   assert.ok(!/script|href|on[a-z]+=|foreignObject|<image|<text|font/i.test(svg));
 });
 
-// The site's only font files: Saira and IBM Plex Mono, self-hosted with their SIL OFL 1.1 licences (user 2026-11-28).
-const FONT_FILES = ['assets/fonts/OFL-IBM-Plex-Mono.txt', 'assets/fonts/OFL-Saira.txt', 'assets/fonts/ibm-plex-mono-bold.woff2',
-  'assets/fonts/ibm-plex-mono-regular.woff2', 'assets/fonts/saira-var.woff2'];
+// The site's only font files: Alumni Sans, Atkinson Hyperlegible and IBM Plex Mono, self-hosted with their SIL OFL 1.1
+// licences (user 2026-11-28; Alumni Sans and Atkinson replace Saira, 2026-12-13).
+const FONT_FILES = ['assets/fonts/OFL-Alumni-Sans.txt', 'assets/fonts/OFL-Atkinson-Hyperlegible.txt', 'assets/fonts/OFL-IBM-Plex-Mono.txt',
+  'assets/fonts/alumni-sans-var.woff2', 'assets/fonts/atkinson-hyperlegible-bold.woff2', 'assets/fonts/atkinson-hyperlegible-regular.woff2',
+  'assets/fonts/ibm-plex-mono-bold.woff2', 'assets/fonts/ibm-plex-mono-regular.woff2'];
 
 // The install page's screenshots (user, 2026-12-13): the installer's own windows, the release page and a crop of the title
 // menu, all taken in the test VM; the file names are fixed here so no other image slips in. TODO-user-shots.md lists the
 // Windows dialogs the user still has to take.
 const INSTALL_IMAGES = ['install/img/step1-download.png', 'install/img/step2-ask.png', 'install/img/step2-done.png', 'install/img/step3-title.png'];
 
-test('the published files hold only our two fonts (with their licences) and no image but our SVGs and the install screenshots', () => {
+test('the published files hold only our three fonts (with their licences) and no image but our SVGs and the install screenshots', () => {
   const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? walk(`${dir}/${d.name}`) : [`${dir}/${d.name}`]));
   const files = ['index.html', ...walk('mods'), ...walk('install'), ...walk('api'), ...walk('assets')];
   assert.ok(files.includes('install/safety/index.html'));

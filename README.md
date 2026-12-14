@@ -34,27 +34,71 @@ the game's developers.
   modules). `site.css` is the whole look, `terminal.js` its small page script, `favicon.svg` our mark, and `scope/`
   the scope icons (Set A from the mod manager, as one-colour SVG masks).
 
-## The look: the field terminal
+## The look: Terminal and Panel
 
-Each page sits on the screen of a drawn CRT monitor: a tab bar with a prompt path, mods as folders, a mod's page as a
-file view. Two self-hosted fonts in `assets/fonts/` (SIL OFL 1.1, licences beside them): Saira for headings and, semi-condensed,
-labels and navigation (`--font-display`, `--font-label`), IBM Plex Mono for the body, the boot text, code and paths
-(`--font-mono`); the old system stacks are the fallbacks. Plex Mono ships unmodified (only re-encoded to WOFF2), because
-its licence reserves the name "Plex" for unmodified copies; Saira is cut to Latin, weights 400-700 and widths 75-100%. Every colour is a token in `site.css`, and
-`tests/theme.test.mjs` checks each text colour at 4.5:1 (WCAG AA) and borders and the focus ring at 3:1, in both themes.
+The site has two looks behind one **LOOK** switch on the case panel, so testers can compare them (the design
+language's "Site look test"): **Terminal**, the default, puts each page on the screen of a drawn CRT monitor (a tab
+bar with a prompt path, mods as folders, a mod's page as a file view); **Panel** is flat, built from Nucleus's roles:
+a near-black (or, with DAY MODE, light grey) card on a backdrop, hairline rules, plates and one red accent, with no
+monitor, bezel or screen effects. Both looks have the same pages, words, DOM and geometry: the controls sit beside
+the screen on wide screens and in a strip under it on phones, and only the screen scrolls. In Panel the control panel
+is a fixed zone on the `sunken` face behind a divider.
 
-- **Themes.** Green phosphor is the default. The DAY MODE button on the monitor switches to the amber day screen and
-  stores the choice in `localStorage` under `nn-site-theme` (`green` or `amber`; anything else counts as no choice).
-  `terminal.js` is a classic script in `<head>`, so the stored theme is on `<html data-theme>` before the first paint.
-- **Motion.** The home page's boot text types once per tab session (`sessionStorage` `nn-site-booted`), and a click
-  on a MODS, INSTALL or EXIT tab plays a short degauss on the next page (`nn-site-degauss`). These, the screen's
-  flicker and the cursor's blink are the CRT effects, controlled by the **CRT FX** button on the case (`data-crt` on
-  `<html>`, the choice in `localStorage` `nn-site-crt`). Until a visitor presses it, it follows the browser: off under
-  `prefers-reduced-motion: reduce`, else on. A visitor's explicit choice wins either way. Every CRT animation sits in the
-  `crt-fx:start`/`crt-fx:end` section of `site.css` under `:root[data-crt="on"]`, and the UI transitions (hover fades)
-  inside `prefers-reduced-motion: no-preference`; `tests/theme.test.mjs` checks both.
-- **Without JavaScript** every page shows the green theme, the full boot text and working links, with no CRT effects;
-  both case buttons stay hidden. Only the mod list needs JavaScript. With storage blocked the button still works for the current page.
+**Colours** are role tokens in `site.css` (`--panel`, `--surface`, `--plate`, `--sunken`, `--text`, `--strong`,
+`--dim`, `--disabled`, `--divider`, `--control-frame`, `--accent`, `--accent-ink`, `--focus`, `--custom`, `--ok`,
+`--warn`, `--error`, `--info`, `--separator` with `--separator-style`, `--backdrop`), set once per look and theme:
+`:root` (Terminal green), `[data-theme="amber"]` (Terminal amber), `[data-look="panel"]` (Panel dark) and
+`[data-look="panel"][data-theme="amber"]` (Panel day). Components read only roles; the skin (desk, monitor, bezel,
+screen effects, case and keys) reads its own tokens. Spacing is the scale `--space-xs` to `--space-xxl` (4, 8, 12,
+16, 24, 32 px); type is in rem. `tests/theme.test.mjs` checks every text role at 4.5:1 (WCAG AA) and focus rings,
+control frames and marks at 3:1 in all four combinations, and that no readable text is under 14 px.
+
+**Fonts.** Three self-hosted fonts in `assets/fonts/`, each with its SIL OFL 1.1 licence beside it, and no other:
+Alumni Sans for headings, tabs, buttons and captions (`--font-display`, `--font-label`), Atkinson Hyperlegible for
+running text (`--font-body`), IBM Plex Mono for code, commands, the prompt path and the boot text (`--font-mono`).
+Plex Mono ships unmodified (only re-encoded to WOFF2), because its licence reserves the name "Plex" for unmodified
+copies. Neither Alumni Sans's nor Atkinson Hyperlegible's licence names a Reserved Font Name, so both are subset:
+
+| File | Source (google/fonts) | Source SHA-256 |
+|---|---|---|
+| `alumni-sans-var.woff2` | `ofl/alumnisans/AlumniSans[wght].ttf` | `9255d5201c7aba5bf1bde1e8521f0fee691f0588b83f40db228a5f9bbaacfbc4` |
+| `atkinson-hyperlegible-regular.woff2` | `ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Regular.ttf` | `7fb917c89019896d0b52ee84b7cbb3304c18cb90b19a62f5e32712bd23e97669` |
+| `atkinson-hyperlegible-bold.woff2` | `ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Bold.ttf` | `5a3b0c8cc8ca545155150b4512a1fa248298df121c50d6557e651e61fbdab92f` |
+
+(`https://github.com/google/fonts/tree/main/ofl/alumnisans` and `.../ofl/atkinsonhyperlegible`.) Built outside the
+repo with fontTools (`uv run --with fonttools --with brotli ...`): Alumni Sans's weight axis is first limited to
+400-800, then each file is cut to Latin and a few punctuation marks and arrows:
+
+```sh
+fonttools varLib.instancer "AlumniSans[wght].ttf" wght=400:800 -o alumni-limited.ttf
+pyftsubset <font>.ttf --unicodes="U+0000-00FF,U+2013-2014,U+2018-201D,U+2022,U+2026,U+2039-203A,U+2190-2193,U+2197" \
+  --layout-features='*' --flavor=woff2 --output-file=<name>.woff2
+```
+
+Only Alumni Sans and Atkinson regular are preloaded (with `crossorigin`). The old system stacks stay as fallbacks.
+
+- **The LOOK switch** (TERMINAL, PANEL) sits on the case panel before DAY MODE. The pressed key is inverted and
+  carries the same marker as the current tab. The choice is stored in `localStorage` under `nn-site-look`
+  (`terminal` or `panel`; anything else counts as Terminal) and is on `<html data-look>` before the first paint.
+  Switching is live: to Panel turns the CRT effects off without storing that, completes a typing boot text and hides
+  CRT FX; back to Terminal restores the stored (or default) CRT FX state and shows CRT FX again.
+- **Themes.** DAY MODE switches either look to its day theme (Terminal amber, Panel light) and stores the choice in
+  `localStorage` under `nn-site-theme` (`green` or `amber`; anything else counts as no choice).
+- **CRT FX** (Terminal only): the scanlines, the vignette and the glow (text shadow), the home page's boot text typing
+  once per tab session (`sessionStorage` `nn-site-booted`), a short degauss on the next page after a click on a
+  MODS, INSTALL, API or HOME tab (`nn-site-degauss`), the screen's flicker and the cursor's blink. They are all drawn
+  only under `data-crt="on"` on `<html>`, set from the CRT FX button (stored in `localStorage` `nn-site-crt`); until
+  a visitor presses it, it follows the browser: off under `prefers-reduced-motion: reduce`, else on. CRT FX off
+  leaves a plain phosphor screen. Panel never plays any of them, whatever is stored. Every CRT animation sits in the
+  `crt-fx:start`/`crt-fx:end` section of `site.css`, and the UI transitions (hover fades) inside
+  `prefers-reduced-motion: no-preference`; hover looks sit inside `@media (hover: hover)`, so a tap never leaves one
+  stuck. `tests/theme.test.mjs` checks all three.
+- **The current tab** is marked by shape as well as colour: a small triangle drawn in CSS (no glyph, nothing read
+  aloud) and a 3 px underline; hover draws neither. Under forced colours the current tab, the pressed LOOK key and
+  button hovers use `Highlight`/`HighlightText`.
+- **Without JavaScript** every page shows Terminal green with no screen effects, the full boot text and working
+  links; the LOOK, DAY MODE and CRT FX controls stay hidden. Only the mod list needs JavaScript. With storage blocked
+  the controls still work for the current page.
 
 Plain static files: no build step, no dependencies, no third-party scripts, styles or fonts (each page sets a strict
 Content-Security-Policy; only the mods page loads images from GitHub, the mods' icons).
@@ -89,21 +133,26 @@ node tools/layout-check.mjs <out-folder> [--catalog <dir>] [--edge <msedge.exe>]
 ```
 
 Starts the preview server (by default with `tests/fixtures/dist/ok-schema2`) and drives headless Edge over the
-DevTools protocol. Each page (home, list, detail, unknown id, install, safety) loads in both themes in an iframe
-(headless Edge won't lay a window out narrower than about 492 px):
-- phone viewports 390x780 and 360x640 (portrait) and 740x360 (landscape), where the monitor fills the frame and only
-  its screen scrolls. It fails on any horizontal overflow, any page scroll, a monitor or panel strip outside the
-  frame, glass effects that aren't on the bezel or that block a tap on the first tab or DAY MODE. It saves
-  `<theme>-<w>x<h>-<page>-top.png`, scrolls the screen to its end and saves `-scrolled.png`. Under forced colours the
-  bezel overlays must be hidden. On the safety page, at every phone size, the skip link, Tab to the last control and
-  PageDown must scroll the screen and never the page.
-- 1280 px wide, where it fails on horizontal overflow and saves a full-height `<theme>-1280-<page>.png`.
+DevTools protocol. Each page (home, list, detail, unknown id, API, an API module, install, safety) loads in both looks
+and both themes in an iframe (headless Edge won't lay a window out narrower than about 492 px); Terminal runs store
+CRT FX on:
+- phone viewports 390x780 and 360x640 (portrait), 740x360 (landscape) and 320x256 (400 % zoom on 1280x1024), where
+  the monitor fills the frame and only its screen scrolls. It fails on any horizontal overflow, any page scroll, a
+  monitor or panel strip outside the frame, a screen under 96 px tall, or a control on the case (both LOOK keys
+  included) or the first tab that a tap at its centre doesn't reach. Terminal must draw its glass effects on the
+  bezel; Panel must draw no pseudo-element on the screen or the bezel and no shadow or radius on the monitor, hide CRT
+  FX, and put the controls on a sunken zone behind a divider. It saves `<look>-<theme>-<w>x<h>-<page>-top.png`,
+  scrolls the screen to its end and saves `-scrolled.png`. On the safety page, at every phone size, the skip link,
+  Tab to the last control and PageDown must scroll the screen and never the page.
+- 1280 px wide, with the same look checks; it fails on horizontal overflow or a page scroll and saves
+  `<look>-<theme>-1280-<page>-top.png` and `-scrolled.png`.
+- Terminal with CRT FX off, at 390x780 and 1280: no glass, scanlines, vignette or glow.
+- Forced colours, per look: the overlays are hidden and the current tab's marker keeps a size.
 
-All screenshots go to `<out-folder>`. It also tabs
-through every page (the skip link must come first, every focused control must show a solid ring of 2 px or more),
-checks the boot typing and the degauss with and without reduced motion, and fails on any console error or CSP
-violation. Exit code 0 means all passed, 1 a problem (listed at the end), 2 a setup failure. Dev only: it isn't
-published.
+All screenshots go to `<out-folder>`. It also tabs through every page in both looks and themes (the skip link must
+come first, every focused control must show a solid ring of 2 px or more), checks the boot typing and the degauss
+with and without reduced motion (and that Panel plays neither), and fails on any console error or CSP violation. Exit
+code 0 means all passed, 1 a problem (listed at the end), 2 a setup failure. Dev only: it isn't published.
 
 ## Publishing (maintainer, one time)
 
