@@ -42,8 +42,9 @@ function page({ home = true } = {}) {
   const tabs = {
     mods: add(nav, 'a', { href: '../mods/' }),
     install: add(nav, 'a', { href: './' }),
+    api: add(nav, 'a', { href: '../api/' }),
     feedback: add(nav, 'a', { href: 'https://github.com/NuclearNightmare-Community/NuclearNightmare-Community.github.io/issues' }),
-    exit: add(nav, 'a', { href: '../' }),
+    home: add(nav, 'a', { href: '../' }),
   };
   const look = add(doc.body, 'div', { id: 'look-switch', role: 'group', hidden: '' });
   const lookButtons = {
@@ -210,13 +211,19 @@ test('degauss: only after a plain click on one of our tab links, once, and for 4
   const p = page();
   const session = fakeStorage();
   const e = env(p, { session });
-  assert.equal(T.markTabClicks(e), 3, 'MODS, INSTALL and HOME; not the off-site FEEDBACK');
+  assert.equal(T.markTabClicks(e), 4, 'MODS, INSTALL, API and HOME; not the off-site FEEDBACK');
   p.tabs.feedback.dispatch('click');
   assert.equal(session.data.has('nn-site-degauss'), false);
   for (const [k, v] of [['ctrlKey', true], ['metaKey', true], ['shiftKey', true], ['altKey', true], ['button', 1]]) {
     for (const fn of p.tabs.mods.listeners.get('click')) fn({ type: 'click', [k]: v });
   }
   assert.equal(session.data.has('nn-site-degauss'), false, 'a new tab or window gets no degauss');
+  p.tabs.api.dispatch('click');
+  assert.equal(session.data.get('nn-site-degauss'), '1', 'API is one of our tabs');
+  session.data.delete('nn-site-degauss');
+  p.tabs.home.dispatch('click');
+  assert.equal(session.data.get('nn-site-degauss'), '1', 'HOME too');
+  session.data.delete('nn-site-degauss');
   p.tabs.install.dispatch('click');
   assert.equal(session.data.get('nn-site-degauss'), '1');
 
@@ -389,8 +396,11 @@ test('look: a stored Panel is on <html> before paint, PANEL pressed, CRT FX hidd
   assert.equal(win.timers.length, 0);
 });
 
-test('look: any other stored value counts as Terminal', () => {
-  for (const bad of ['x', 'PANEL', ' panel', '', 'panel"><script>', '__proto__', 'terminal']) {
+test('look: a stored terminal is Terminal, and any other stored value counts as Terminal too', () => {
+  const t = page();
+  assert.equal(T.initLook(env(t, { local: fakeStorage({ 'nn-site-look': 'terminal' }) })), 'terminal');
+  assert.equal(t.html.getAttribute('data-look'), 'terminal');
+  for (const bad of ['x', 'PANEL', ' panel', '', 'panel"><script>', '__proto__', 'Terminal']) {
     const p = page();
     assert.equal(T.initLook(env(p, { local: fakeStorage({ 'nn-site-look': bad }) })), 'terminal', bad);
     assert.equal(p.html.getAttribute('data-look'), 'terminal');

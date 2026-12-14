@@ -245,7 +245,7 @@ main:focus { outline: none; }
   max-width: 1080px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 92px;
+  grid-template-columns: minmax(0, 1fr) minmax(92px, max-content);
   gap: 26px;
   padding: 34px 34px 34px;
   border-radius: 26px;
@@ -362,7 +362,7 @@ main:focus { outline: none; }
 .slot { width: 46px; height: 14px; border-radius: 7px; background: #0d1218; box-shadow: inset 0 2px 4px #000; }
 /* The keys: DAY MODE, CRT FX and the two LOOK keys. */
 .theme-toggle, .look-btn {
-  width: 84px;
+  min-width: 84px;
   padding: 6px 4px;
   border: 1px solid #0b0f14;
   border-radius: 6px;
@@ -388,7 +388,7 @@ main:focus { outline: none; }
 .crt-toggle { margin-top: 10px; }
 .crt-toggle[aria-pressed="true"]::before { background: #5dff8f; box-shadow: 0 0 8px #5dff8f; }
 /* LOOK: a label over two keys; the pressed key is inverted and carries the current-tab marker. */
-.look-switch { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.look-switch { display: flex; flex-direction: column; align-items: stretch; gap: 6px; text-align: center; }
 .look-label { color: var(--case-text); font: 600 0.875rem/1.2 var(--font-label); letter-spacing: 0.1em; text-transform: uppercase; }
 .look-btn[aria-pressed="true"] { background: var(--key-text); color: var(--key-bg); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6); }
 .case-label {
@@ -882,7 +882,7 @@ details.more > summary .step-cmd { font-weight: 400; margin-right: var(--space-s
   .panel-deco { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; }
   .knob { width: 26px; height: 26px; }
   .knob::after { top: 3px; height: 8px; }
-  .theme-toggle, .look-btn { width: auto; padding: 6px 10px; }
+  .theme-toggle, .look-btn { min-width: 0; padding: 6px 10px; }
   .theme-toggle::before { display: inline-block; margin: 0 6px 0 0; vertical-align: 0; }
   .crt-toggle { margin-top: 0; }
   .look-switch { flex-direction: row; }
@@ -931,6 +931,10 @@ details.more > summary .step-cmd { font-weight: 400; margin-right: var(--space-s
   :root[data-crt="on"] .bezel::before { background: radial-gradient(ellipse 60% 40% at 28% 12%, rgba(255, 255, 255, 0.07), transparent 70%), linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.015) 22%, transparent 40%), radial-gradient(ellipse at center, transparent 60%, var(--vignette) 100%); }
   :root[data-crt="on"] .bezel::after { background: repeating-linear-gradient(0deg, var(--scanline) 0 1px, transparent 1px 3px); }
   .panel { min-height: 0; overflow: hidden; }
+}
+/* Short wide windows: the lights and knobs go, so LOOK, DAY MODE and CRT FX keep their room in the column. */
+@media screen and (min-width: 761px) and (min-height: 560px) and (max-height: 760px) {
+  .panel-deco { display: none; }
 }
 @media (max-width: 420px) {
   .panel-deco:has(.knob) { display: none; }

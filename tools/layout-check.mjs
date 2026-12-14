@@ -12,9 +12,12 @@
 //     hidden, and the controls on a sunken zone behind a divider. Saves <look>-<theme>-<w>x<h>-<page>-top.png,
 //     scrolls the screen to its end and saves -scrolled.png: fails if the page scrolled, the bezel or the panel moved,
 //     or a screen with more content than room didn't scroll.
-//   - desktop, 1280x900: the monitor fills the frame (at most 1080 px wide) and only its screen scrolls; fails on
-//     horizontal overflow or any page scroll, and on the same look checks; saves <look>-<theme>-1280-<page>-top.png
-//     and -scrolled.png.
+//   - desktop, 1280x900 and 1280x600: the monitor fills the frame (at most 1080 px wide) and only its screen
+//     scrolls; fails on horizontal overflow or any page scroll, and on the same look checks; saves
+//     <look>-<theme>-1280-<page>-top.png and -scrolled.png (1280x600: -1280x600-).
+//   - at every size, in both looks: both LOOK keys and DAY MODE (and CRT FX in Terminal) are shown, and no case key's
+//     text overflows it or is clipped by the panel; once more at 1280x900 with the root font size at 20 px.
+//   - fonts, per look: Alumni Sans 800, Atkinson Hyperlegible 400 and 700 and IBM Plex Mono 400 load.
 //   - Terminal with CRT FX off, at 390x780 and 1280: no glass, no scanlines, no vignette, no glow (text-shadow).
 //   - forced colours, per look at 390x780: the overlays are hidden and the current tab's marker has a size.
 // - phone keys: on the safety page (a long page) at every phone size, the skip link after scrolling down, Tab to the
@@ -36,6 +39,7 @@ import { SITE_ROOT, createSiteServer } from './serve.mjs';
 const EDGE = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const PHONES = [[390, 780], [360, 640], [740, 360], [320, 256]];
 const DESKTOP = 1280;
+const DESKTOP_HEIGHTS = [900, 600];
 const THEMES = ['green', 'amber'];
 const LOOKS = ['terminal', 'panel'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -230,7 +234,15 @@ async function main() {
         crtShown: !!crt && crt.getClientRects().length > 0,
         panelBg: cs(pan).backgroundColor, sunken: probe('--sunken'), divider: probe('--divider'),
         panelLeft: cs(pan).borderLeftWidth + ' ' + cs(pan).borderLeftStyle + ' ' + cs(pan).borderLeftColor,
-        panelTop: cs(pan).borderTopWidth + ' ' + cs(pan).borderTopStyle + ' ' + cs(pan).borderTopColor };
+        panelTop: cs(pan).borderTopWidth + ' ' + cs(pan).borderTopStyle + ' ' + cs(pan).borderTopColor,
+        missing: ['#look-switch [data-look="terminal"]', '#look-switch [data-look="panel"]', '#theme-toggle', '#crt-toggle']
+          .filter((s) => { const el = q(s); return !el || !el.getClientRects().length; }),
+        keys: (() => { const pr = pan.getBoundingClientRect();
+          return [...d.querySelectorAll('.panel .theme-toggle, .panel .look-btn')].filter((el) => el.getClientRects().length).flatMap((el) => {
+            const r = el.getBoundingClientRect(), name = (el.textContent || '').trim(), out = [];
+            if (el.scrollWidth > el.clientWidth) out.push(name + ' text overflows (' + el.scrollWidth + ' > ' + el.clientWidth + ')');
+            if (r.left < pr.left - 0.5 || r.right > pr.right + 0.5 || r.top < pr.top - 0.5 || r.bottom > pr.bottom + 0.5) out.push(name + ' clipped by the panel');
+            return out; }); })() };
     })()`;
     // Phone metrics inside the frame: page and screen overflow, page scroll, where the monitor, panel and bezel sit,
     // whether the slot or case label is displayed, and whether the glass effects are drawn on the bezel.
@@ -248,8 +260,10 @@ async function main() {
         ...${LOOK_STATE},
         blocked: ['#tabs a', '#look-switch [data-look="terminal"]', '#look-switch [data-look="panel"]', '#theme-toggle', '#crt-toggle'].filter((s) => {
           const el = q(s); if (!el || !el.getClientRects().length) return false;
-          // A control inside the screen is scrolled into view first (at 320x256 the tabs can sit below it), then back.
-          const keep = scr.scrollTop; if (scr.contains(el)) el.scrollIntoView({ block: 'nearest' });
+          // A control inside the screen is first scrolled into view by the screen alone (at 320x256 the tabs can sit
+          // below it), then the screen goes back.
+          const keep = scr.scrollTop;
+          if (scr.contains(el)) { const er = el.getBoundingClientRect(), sr = scr.getBoundingClientRect(); scr.scrollTop += er.top - sr.top - (sr.height - er.height) / 2; }
           const x = el.getBoundingClientRect(); const hit = d.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
           scr.scrollTop = keep; return !hit || !el.contains(hit); }) };
     })()`;
@@ -258,6 +272,9 @@ async function main() {
     const lookProblems = (s, look, wide) => {
       const bad = [];
       if (s.look !== look) bad.push(`data-look is ${s.look}`);
+      const required = s.missing.filter((m) => look === 'terminal' || m !== '#crt-toggle');
+      if (required.length) bad.push(`not shown: ${required.join(', ')}`);
+      if (s.keys.length) bad.push(`case keys: ${s.keys.join('; ')}`);
       if (look === 'terminal') {
         if (!s.glass) bad.push('the glass effects are not drawn on the bezel');
         if (!s.crtShown) bad.push('CRT FX is hidden');
@@ -308,9 +325,10 @@ async function main() {
       }
       // Desktop: like phones, the monitor fills the window (at most 1080 px wide) and only the screen scrolls.
       const width = DESKTOP;
-      for (const [name, path] of PAGES) {
-        where = `${look} ${theme} ${width}px ${name}`;
-        await loadFrame(theme, width, 900, path, look);
+      for (const height of DESKTOP_HEIGHTS) for (const [name, path] of PAGES) {
+        const size = height === 900 ? `${width}` : `${width}x${height}`;
+        where = `${look} ${theme} ${size}px ${name}`;
+        await loadFrame(theme, width, height, path, look);
         const m = await evaluate(`(() => { const d = ${frame}.contentDocument; const e = d.documentElement, b = d.body;
           const s = d.querySelector('.screen'), mon = d.querySelector('.monitor');
           return { sw: Math.max(e.scrollWidth, b.scrollWidth), cw: e.clientWidth, sh: Math.max(e.scrollHeight, b.scrollHeight), ch: e.clientHeight,
@@ -322,13 +340,41 @@ async function main() {
         if (m.monW > 1080.5) bad.push(`monitor ${m.monW} px wide, over 1080`);
         if (m.ov !== 'auto') bad.push(`screen overflow-y ${m.ov}, not auto`);
         if (m.theme !== theme) bad.push(`data-theme is ${m.theme}`);
-        await shoot(join(out, `${look}-${theme}-${width}-${name}-top.png`), width, 900);
+        await shoot(join(out, `${look}-${theme}-${size}-${name}-top.png`), width, height);
         await evaluate(`(() => { const s = ${frame}.contentDocument.querySelector('.screen'); s.scrollTop = s.scrollHeight; return true; })()`);
         await sleep(100);
-        await shoot(join(out, `${look}-${theme}-${width}-${name}-scrolled.png`), width, 900);
+        await shoot(join(out, `${look}-${theme}-${size}-${name}-scrolled.png`), width, height);
         for (const b of bad) problems.push(`desktop: ${where}: ${b}`);
         console.log(`${bad.length ? 'FAIL' : 'ok  '} ${where.padEnd(40)} screen ${m.scrCH} of ${m.scrSH} px; page ${m.sh} of ${m.ch}; monitor ${Math.round(m.monW)} px`);
       }
+    }
+
+    // ---- A larger default font (root 20 px) at 1280x900, per look: the case keys grow with their text, unclipped.
+    for (const look of LOOKS) {
+      where = `${look} root-20px 1280x900 home`;
+      await loadFrame('green', DESKTOP, 900, '/', look);
+      await evaluate(`(async () => { ${frame}.contentDocument.documentElement.style.fontSize = '20px'; await new Promise((r) => setTimeout(r, 150)); return true; })()`);
+      const s = await evaluate(LOOK_STATE);
+      const bad = [];
+      const required = s.missing.filter((m) => look === 'terminal' || m !== '#crt-toggle');
+      if (required.length) bad.push(`not shown: ${required.join(', ')}`);
+      if (s.keys.length) bad.push(`case keys: ${s.keys.join('; ')}`);
+      await shoot(join(out, `${look}-green-1280-root20-home.png`), DESKTOP, 900);
+      for (const b of bad) problems.push(`root 20px: ${where}: ${b}`);
+      console.log(`${bad.length ? 'FAIL' : 'ok  '} ${where.padEnd(40)} keys ${s.keys.length ? s.keys.join('; ') : 'fit'}`);
+    }
+
+    // ---- Fonts, per look: every face the type roles use loads (document.fonts.load finds a face, then check is true).
+    for (const look of LOOKS) {
+      where = `${look} fonts 1280x900 home`;
+      await loadFrame('green', DESKTOP, 900, '/', look);
+      const fonts = await evaluate(`(async () => { const f = ${frame}.contentDocument.fonts; await f.ready; const out = {};
+        for (const spec of ['800 16px "Alumni Sans"', '400 16px "Atkinson Hyperlegible"', '700 16px "Atkinson Hyperlegible"', '400 16px "IBM Plex Mono"']) {
+          let faces = 0; try { faces = (await f.load(spec)).length; } catch { faces = -1; } out[spec] = faces > 0 && f.check(spec); }
+        return out; })()`);
+      const failed = Object.entries(fonts).filter(([, ok]) => !ok).map(([spec]) => spec);
+      for (const spec of failed) problems.push(`fonts: ${where}: ${spec} did not load`);
+      console.log(`${failed.length ? 'FAIL' : 'ok  '} ${where.padEnd(40)} ${Object.keys(fonts).length - failed.length} of ${Object.keys(fonts).length} faces loaded`);
     }
 
     // ---- Terminal with CRT FX off: no glass, scanlines, vignette or glow, on the screen or the bezel.
