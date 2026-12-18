@@ -19,7 +19,7 @@ the game's developers.
   export of the annotations in Nucleus's Lua (workspace `tools/api-docs/export.ps1 -Root mods/Nucleus/lua/pkg -Public
   mods/Nucleus/api.json -Out <file>` on Nucleus `main`; `tools/release/prepare.ps1` does this after each Nucleus release, from the release tag, as a local commit `API reference: Nucleus <version>` on `main` that the maintainer pushes; for a one-off, copy the output over `api/nucleus.json`). The
   file is read as untrusted data like the catalog: text only, lengths and counts bounded. Modules are listed beside
-  the functions (`api/?m=<module>`), and the search box filters by module and function name.
+  the functions (`api/?m=<module>`), and the search box filters by module and function name or by the name of a key in an option table the function takes (`api/?q=rowHeight` opens that table). A parameter or return typed with an option table gets a native `<details>` list of its keys (type, optional, since, description; tables nested in keys, to three levels) from the export's `types`.
 - `index.html` also carries the "Download the installer" button: the latest `Install-NNMods.exe` from the
   `base` repo's releases (`releases/latest/download/Install-NNMods.exe`; the asset name never changes, so no version
   is written anywhere on the site).

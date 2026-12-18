@@ -827,6 +827,14 @@ details.more > summary .step-cmd { font-weight: 400; margin-right: var(--space-s
 .api-parts dd { margin: 0 0 var(--space-xs) var(--space-l); color: var(--strong); font: 1rem/1.6 var(--font-body); }
 .api-type { color: var(--dim); font: 0.875rem/1.6 var(--font-mono); }
 .api-optional { color: var(--dim); font: 600 1rem/1.4 var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; }
+.api-key-since { color: var(--dim); font: 0.875rem/1.6 var(--font-body); }
+.api-extends { margin: var(--space-xs) 0 0; color: var(--dim); font: 0.875rem/1.6 var(--font-mono); }
+.api-keys { margin: var(--space-xs) 0; border: 1px solid var(--divider); background: var(--sunken); }
+.api-keys > summary { padding: var(--space-xs) var(--space-m); color: var(--text); font: 0.875rem/1.6 var(--font-mono); cursor: pointer; overflow-wrap: anywhere; }
+.api-keys > summary:focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+.api-keys[open] > summary { border-bottom: 1px solid var(--divider); }
+.api-keys > :not(summary) { margin-right: var(--space-m); margin-left: var(--space-m); }
+.api-keys .api-keys { margin-right: 0; margin-left: 0; }
 @media (max-width: 760px) {
   .api { grid-template-columns: minmax(0, 1fr); }
   .api-side { position: static; max-height: 9rem; }

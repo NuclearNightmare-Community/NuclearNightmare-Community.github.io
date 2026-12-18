@@ -55,7 +55,7 @@ export function fakeFetch(body, { status = 200, headers = {}, chunk = 65536 } = 
   return fn;
 }
 
-const ALLOWED_ATTRS = new Set(['href', 'class', 'id']);
+const ALLOWED_ATTRS = new Set(['href', 'class', 'id', 'open']);
 // The icon's <img> (render.js iconTile) and its fixed attributes; src is checked by iconSrcAllowed.
 const IMG_ATTRS = new Map([['class', 'icon-img'], ['alt', ''], ['width', '64'], ['height', '64'], ['loading', 'lazy'], ['decoding', 'async'], ['referrerpolicy', 'no-referrer']]);
 // A scope icon's class: one of the fixed SCOPES keys, never text from the index.

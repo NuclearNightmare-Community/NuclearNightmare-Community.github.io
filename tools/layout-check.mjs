@@ -1,6 +1,6 @@
 // Layout and keyboard check in headless Edge (dev only, not published). Starts the preview server (serve.mjs) with a
 // catalog, then drives Edge over the DevTools protocol:
-// - layout: each page (home, list, detail, unknown id, api, api module, install, safety) in both looks (Terminal,
+// - layout: each page (home, list, detail, unknown id, api, api module, api keys (search opens the option table), install, safety) in both looks (Terminal,
 //   Panel) and both themes, in an iframe of a harness page (headless Edge won't lay a window out narrower than about
 //   492 px). Terminal runs store CRT FX on; Panel runs too, to prove nothing of it shows:
 //   - phones, 390x780 and 360x640 (portrait), 740x360 (landscape) and 320x256 (400 % zoom on 1280x1024): the monitor
@@ -152,6 +152,7 @@ async function main() {
       ['unknown-id', '/mods/?id=no.such-mod'],
       ['api', '/api/'],
       ['api-module', '/api/?m=nucleus.settings'],
+      ['api-keys', '/api/?q=rowHeight'],
       ['install', '/install/'],
       ['safety', '/install/safety/'],
     ];

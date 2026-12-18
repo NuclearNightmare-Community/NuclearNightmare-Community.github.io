@@ -10,6 +10,9 @@ export const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_MODULES = 500;
 const MAX_FUNCTIONS = 2000;
 const MAX_PARTS = 40;
+const MAX_TYPES = 500;
+const MAX_FIELDS = 100;
+const MAX_DEPTH = 3;
 const MAX_NAME = 120;
 const MAX_TYPE = 300;
 const MAX_TEXT = 4000;
@@ -37,7 +40,29 @@ function parts(list) {
   })) : [];
 }
 
-// {ok: true, name, modules: [{module, description, functions: [{name, method, description, since, params, returns}]}]}
+function fieldList(list) {
+  return Array.isArray(list) ? list.filter((f) => isObj(f) && typeof f.name === 'string' && f.name !== '').slice(0, MAX_FIELDS).map((f) => ({
+    name: str(f.name, MAX_NAME),
+    type: str(f.type, MAX_TYPE),
+    optional: f.optional === true,
+    description: str(f.description, MAX_TEXT),
+    since: str(f.since, 40),
+  })) : [];
+}
+
+// The option and record tables (export key `types`): a Map from class name to {name, description, extends, fields}.
+// A missing or malformed `types` is just an empty Map, so an older export still renders.
+function parseTypes(list) {
+  const index = new Map();
+  for (const t of Array.isArray(list) ? list.slice(0, MAX_TYPES) : []) {
+    if (!isObj(t) || typeof t.name !== 'string' || t.name === '') continue;
+    const name = str(t.name, MAX_NAME);
+    index.set(name, { name, description: str(t.description, MAX_TEXT), extends: str(t.extends, MAX_NAME), fields: fieldList(t.fields) });
+  }
+  return index;
+}
+
+// {ok: true, name, types: Map, modules: [{module, description, functions: [{name, method, description, since, params, returns}]}]}
 // or {ok: false, reason}. Never throws. Anything of the wrong type is dropped or emptied, not guessed.
 export function parseApi(text) {
   let data;
@@ -67,7 +92,7 @@ export function parseApi(text) {
     modules.push({ module: str(m.module, MAX_NAME), description: str(m.description, MAX_TEXT), functions: fns });
   }
   if (modules.length === 0) return { ok: false, reason: 'empty' };
-  return { ok: true, name: str(data.name, MAX_NAME), modules };
+  return { ok: true, name: str(data.name, MAX_NAME), modules, types: parseTypes(data.types) };
 }
 
 // `module.name(a, b?)` (`module:name(...)` for a method), then ` -> type name, ...` when it returns values.
@@ -77,16 +102,62 @@ export function signature(module, fn) {
   return `${module}${fn.method ? ':' : '.'}${fn.name}(${args})${rets ? ` -> ${rets}` : ''}`;
 }
 
-// Modules (with only their matching functions) for a query: every function whose module or name contains each
-// word of the query, case-insensitive. An empty query keeps everything.
-export function search(modules, query) {
-  const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+const wordsOf = (query) => String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 8);
+
+// The known classes a type string mentions (a union, array, table or function type names several), in order.
+export function classesIn(type, types) {
+  const out = [];
+  for (const name of String(type ?? '').match(/[A-Za-z_][A-Za-z0-9_.]*/g) ?? []) {
+    if (types.has(name) && !out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+// Lower-case key names of a class and, transitively, of every class its keys and parent reach (cycles stop).
+function collectKeys(name, types, seen, out) {
+  const t = types.get(name);
+  if (!t || seen.has(name)) return;
+  seen.add(name);
+  for (const f of t.fields) {
+    out.add(f.name.toLowerCase());
+    for (const c of classesIn(f.type, types)) collectKeys(c, types, seen, out);
+  }
+  for (const c of classesIn(t.extends, types)) collectKeys(c, types, seen, out);
+}
+
+function keysOf(name, types, memo) {
+  if (!memo.has(name)) {
+    const out = new Set();
+    collectKeys(name, types, new Set(), out);
+    memo.set(name, out);
+  }
+  return memo.get(name);
+}
+
+// Key names (lower case) of the option tables a function's parameters and returns reach.
+function fnKeys(fn, types, memo) {
+  const out = new Set();
+  for (const p of [...fn.params, ...fn.returns]) {
+    for (const c of classesIn(p.type, types)) for (const k of keysOf(c, types, memo)) out.add(k);
+  }
+  return out;
+}
+
+// Modules (with only their matching functions) for a query: every function where each word of the query is in its
+// module or name, or in the name of a key of an option table it takes or returns; case-insensitive. An empty query
+// keeps everything.
+export function search(modules, query, types = new Map()) {
+  const words = wordsOf(query);
   if (words.length === 0) return modules;
+  const memo = new Map();
   const out = [];
   for (const m of modules) {
     const fns = m.functions.filter((f) => {
       const hay = `${m.module} ${f.name}`.toLowerCase();
-      return words.every((w) => hay.includes(w));
+      if (words.every((w) => hay.includes(w))) return true;
+      if (types.size === 0) return false;
+      const keys = [...fnKeys(f, types, memo)];
+      return words.every((w) => hay.includes(w) || keys.some((k) => k.includes(w)));
     });
     if (fns.length) out.push({ ...m, functions: fns });
   }
@@ -117,7 +188,40 @@ export function renderModules(doc, view, modules, current) {
   view.replaceChildren(ul);
 }
 
-function paramList(doc, title, items, withOptional) {
+// The keys of one option table as a closed <details> (native, keyboard reachable), with the tables its keys name
+// nested inside; a class already on the path, or past MAX_DEPTH, is named but not opened again. A table with a key
+// matching a search word starts open.
+function typeDetails(doc, name, ctx, path) {
+  const t = ctx.types.get(name);
+  const det = el(doc, 'details', 'api-keys');
+  det.appendChild(el(doc, 'summary', 'api-keys-title', `${name} keys (${t.fields.length})`));
+  if (ctx.words.length && [...keysOf(name, ctx.types, ctx.memo)].some((k) => ctx.words.some((w) => k.includes(w)))) det.setAttribute('open', '');
+  if (t.description) det.appendChild(el(doc, 'p', 'description', t.description));
+  const next = [...path, name];
+  const nest = (type) => (next.length >= MAX_DEPTH ? [] : classesIn(type, ctx.types).filter((c) => !next.includes(c)));
+  const dl = el(doc, 'dl', 'api-parts api-key-list');
+  dl.setAttribute('aria-label', `${name} keys`);
+  for (const f of t.fields) {
+    const dt = el(doc, 'dt');
+    dt.appendChild(el(doc, 'code', 'api-name', f.name));
+    if (f.type) dt.appendChild(el(doc, 'span', 'api-type', ` ${f.type}`));
+    dt.appendChild(el(doc, 'span', 'api-optional', f.optional ? ' optional' : ' required'));
+    if (f.since) dt.appendChild(el(doc, 'span', 'api-key-since', ` since ${f.since}`));
+    dl.appendChild(dt);
+    const dd = el(doc, 'dd');
+    if (f.description) dd.appendChild(el(doc, 'span', null, f.description));
+    for (const c of nest(f.type)) dd.appendChild(typeDetails(doc, c, ctx, next));
+    if (dd.children.length) dl.appendChild(dd);
+  }
+  det.appendChild(dl);
+  if (t.extends) {
+    det.appendChild(el(doc, 'p', 'api-extends', `Extends ${t.extends}`));
+    for (const c of nest(t.extends)) det.appendChild(typeDetails(doc, c, ctx, next));
+  }
+  return det;
+}
+
+function paramList(doc, title, items, withOptional, ctx) {
   const dl = el(doc, 'dl', 'api-parts');
   dl.setAttribute('aria-label', title);
   for (const p of items) {
@@ -126,13 +230,16 @@ function paramList(doc, title, items, withOptional) {
     if (p.type) dt.appendChild(el(doc, 'span', 'api-type', ` ${p.type}`));
     if (withOptional && p.optional) dt.appendChild(el(doc, 'span', 'api-optional', ' optional'));
     dl.appendChild(dt);
-    if (p.description) dl.appendChild(el(doc, 'dd', null, p.description));
+    const dd = el(doc, 'dd');
+    if (p.description) dd.appendChild(el(doc, 'span', null, p.description));
+    for (const c of ctx ? classesIn(p.type, ctx.types) : []) dd.appendChild(typeDetails(doc, c, ctx, []));
+    if (dd.children.length) dl.appendChild(dd);
   }
   return dl;
 }
 
 // One function: signature, since, description, parameters, returns. Absent parts are left out.
-export function renderFunction(doc, module, fn) {
+export function renderFunction(doc, module, fn, ctx = null) {
   const art = el(doc, 'article', 'api-fn');
   const h = el(doc, 'h3', 'api-sig');
   h.appendChild(el(doc, 'code', null, signature(module, fn)));
@@ -141,23 +248,24 @@ export function renderFunction(doc, module, fn) {
   if (fn.description) art.appendChild(el(doc, 'p', 'description', fn.description));
   if (fn.params.length) {
     art.appendChild(el(doc, 'h4', 'api-sub', 'Parameters'));
-    art.appendChild(paramList(doc, 'Parameters', fn.params, true));
+    art.appendChild(paramList(doc, 'Parameters', fn.params, true, ctx));
   }
   if (fn.returns.length) {
     art.appendChild(el(doc, 'h4', 'api-sub', 'Returns'));
-    art.appendChild(paramList(doc, 'Returns', fn.returns, false));
+    art.appendChild(paramList(doc, 'Returns', fn.returns, false, ctx));
   }
   return art;
 }
 
 // The main pane: for each module shown, its heading, description and functions.
-export function renderFunctions(doc, view, modules) {
+export function renderFunctions(doc, view, modules, types = new Map(), query = '') {
+  const ctx = { types, words: wordsOf(query), memo: new Map() };
   const sections = [];
   for (const m of modules) {
     const sec = el(doc, 'section', 'api-section');
     sec.appendChild(el(doc, 'h2', 'api-module', m.module));
     if (m.description) sec.appendChild(el(doc, 'p', 'description', m.description));
-    for (const f of m.functions) sec.appendChild(renderFunction(doc, m.module, f));
+    for (const f of m.functions) sec.appendChild(renderFunction(doc, m.module, f, ctx));
     sections.push(sec);
   }
   view.replaceChildren(...sections);
@@ -247,7 +355,10 @@ export async function start({ doc, fetch: fetchFn, location, timeoutMs = TIMEOUT
   }
   let wanted = null;
   try {
-    wanted = new URLSearchParams(location && typeof location.search === 'string' ? location.search : '').get('m');
+    const params = new URLSearchParams(location && typeof location.search === 'string' ? location.search : '');
+    wanted = params.get('m');
+    const q = params.get('q');
+    if (q !== null) ui.search.value = q.slice(0, 100);
   } catch {
     wanted = null;
   }
@@ -259,6 +370,7 @@ export async function start({ doc, fetch: fetchFn, location, timeoutMs = TIMEOUT
       return { kind: result.reason };
     }
     const all = result.modules;
+    const types = result.types;
     const current = wanted === null ? all[0].module : wanted;
     const open = all.find((m) => m.module === current);
     if (open && wanted !== null) {
@@ -276,20 +388,20 @@ export async function start({ doc, fetch: fetchFn, location, timeoutMs = TIMEOUT
             renderMessage(doc, ui.status, 'unknown-module');
             return 'unknown-module';
           }
-          renderFunctions(doc, ui.functions, [open]);
+          renderFunctions(doc, ui.functions, [open], types);
           const n = open.functions.length;
           ui.status.replaceChildren();
           ui.status.textContent = `${current}: ${n} ${n === 1 ? 'function' : 'functions'}`;
           return 'module';
         }
-        const shown = search(all, query);
+        const shown = search(all, query, types);
         renderModules(doc, ui.modules, shown, null);
         if (shown.length === 0) {
           ui.functions.replaceChildren();
           renderMessage(doc, ui.status, 'no-match');
           return 'no-match';
         }
-        renderFunctions(doc, ui.functions, shown);
+        renderFunctions(doc, ui.functions, shown, types, query);
         const n = shown.reduce((a, m) => a + m.functions.length, 0);
         ui.status.replaceChildren();
         ui.status.textContent = `${n} matching ${n === 1 ? 'function' : 'functions'} in ${shown.length} ${shown.length === 1 ? 'module' : 'modules'}`;

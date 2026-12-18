@@ -496,6 +496,70 @@
       ]
     },
     {
+      "module": "nucleus.fs",
+      "description": "",
+      "functions": [
+        {
+          "name": "list",
+          "method": false,
+          "description": "Lists the game's Saved logs or crashes folder (core story 67): at most 64 entries, newest first. Read-only; never raises.\n\n```lua\nkind:\n    | \"saved-logs\"\n    | \"saved-crashes\"\n```",
+          "since": "0.57.0",
+          "params": [
+            {
+              "name": "kind",
+              "type": "\"saved-crashes\"|\"saved-logs\"",
+              "optional": false,
+              "description": "which folder"
+            },
+            {
+              "name": "sub",
+              "type": "string",
+              "optional": true,
+              "description": "one name from a listing of the same kind (a folder: one level into a crash folder)"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.FsEntry[]|nil",
+              "name": "entries",
+              "description": "the entries, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"bad kind: <why>\", \"bad sub: <why>\", \"saved folder unknown\", \"sub not in listing\", \"sub is not a folder\", \"folder is a link\", \"cannot read folder\", \"native part missing\", \"error: <message>\", \"bad answer\""
+            }
+          ]
+        },
+        {
+          "name": "path",
+          "method": false,
+          "description": "Gives the absolute path of the game's Saved folder, its logs or crashes folder, or the Desktop (core story 67). Never raises.\n\n```lua\nkind:\n    | \"saved\"\n    | \"saved-logs\"\n    | \"saved-crashes\"\n    | \"desktop\"\n```",
+          "since": "0.57.0",
+          "params": [
+            {
+              "name": "kind",
+              "type": "\"desktop\"|\"saved\"|\"saved-crashes\"|\"saved-logs\"",
+              "optional": false,
+              "description": "which folder"
+            }
+          ],
+          "returns": [
+            {
+              "type": "string|nil",
+              "name": "path",
+              "description": "an absolute path, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"bad kind: <why>\", \"saved folder unknown\", \"desktop unknown\", \"native part missing\", \"error: <message>\", \"bad answer\""
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "nucleus.input",
       "description": "",
       "functions": [
@@ -1251,6 +1315,38 @@
               "type": "string?",
               "name": "reason",
               "description": "when nil: \"native part missing\", \"error: <message>\" or \"bad answer\""
+            }
+          ]
+        },
+        {
+          "name": "switch",
+          "method": false,
+          "description": "Stages one mod's switch (core story 68): turns the mod with that folder name off or on at the next start, apart from the\nglobal pause, applied after the game exits (start core.apply afterwards). Never raises.",
+          "since": "0.57.0",
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "description": "one mod folder name ([A-Za-z][A-Za-z0-9_-]{0,63}; never core, the Mod Manager or a stock UE4SS mod)"
+            },
+            {
+              "name": "on",
+              "type": "boolean",
+              "optional": false,
+              "description": "true turns the mod on, false off"
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.PauseSwitched|nil",
+              "name": "staged",
+              "description": "the operation count, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"bad name: <why>\", \"bad on: a boolean is needed\", \"changes staged\", \"switch staged\", \"nothing to switch\", \"file conflict\", \"native part missing\", \"error: <message>\", \"bad answer\", ..."
             }
           ]
         }
@@ -6173,6 +6269,2963 @@
               "description": ""
             }
           ]
+        }
+      ]
+    }
+  ],
+  "types": [
+    {
+      "name": "Nucleus.ApplyStatus",
+      "description": "The state of the staged change and the result of the last apply",
+      "fields": [
+        {
+          "name": "attempts",
+          "type": "integer",
+          "optional": false,
+          "description": "failed attempts of that change",
+          "since": null
+        },
+        {
+          "name": "changes",
+          "type": "integer",
+          "optional": false,
+          "description": "operations in the staged change",
+          "since": null
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": false,
+          "description": "the file the result concerns, relative to the game folder, or \"\"",
+          "since": null
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false,
+          "description": "the result's reason (\"locked\", \"io-error\", \"target-changed\", ...) or \"\"",
+          "since": null
+        },
+        {
+          "name": "result",
+          "type": "\"applied\"|\"discarded\"|\"failed\"|\"none\"",
+          "optional": false,
+          "description": "the last apply's result",
+          "since": null
+        },
+        {
+          "name": "staged",
+          "type": "\"applying\"|\"interrupted\"|\"none\"|\"pending\"|\"waiting\"",
+          "optional": false,
+          "description": "what is staged and whether a helper waits",
+          "since": null
+        },
+        {
+          "name": "txn",
+          "type": "string",
+          "optional": false,
+          "description": "the result's change id (32 lowercase hex), else the staged one's, else \"\"",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.CatalogPair",
+      "description": "One (id, version) pair of a catalog mod",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the mod id",
+          "since": null
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "optional": false,
+          "description": "the release's version",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.CatalogResult",
+      "description": "A finished job's result",
+      "fields": [
+        {
+          "name": "message",
+          "type": "string",
+          "optional": false,
+          "description": "a readable text (\"\" when none)",
+          "since": null
+        },
+        {
+          "name": "outcome",
+          "type": "string",
+          "optional": false,
+          "description": "\"ok\" or an error code (bad-signature, unknown-key, serial-rollback, schema-too-new, invalid-index, url-not-allowed, size-mismatch, hash-mismatch, revoked, unreachable, error, ...)",
+          "since": null
+        },
+        {
+          "name": "payload",
+          "type": "table",
+          "optional": true,
+          "description": "the decoded payload of the job (its shape depends on the job)",
+          "since": null
+        },
+        {
+          "name": "payloadError",
+          "type": "string",
+          "optional": true,
+          "description": "why there is no payload",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.ConnectOpts",
+      "description": " connect{ mod, need, onReady = fn(core), onFail = fn(message), timeout = seconds, dormant = false }\n   -> true | false, message.\n need is the oldest core the mod works with: \">=X.Y.Z\" (\"^X.Y.Z\" and a bare \"X.Y.Z\" are read as \">=X.Y.Z\"). Returns\n false when connect refuses at once (bad arguments, the native part missing), after logging the one line and calling\n onFail; true when it is waiting for core (onReady or onFail come later, on the game thread). Never raises.\n A mod whose mod.json scope is \"host\" gets onReady only once this machine hosts a world (one \"CONNECT dormant\" line\n until then, no timeout); dormant = false gives it onReady at once. Dormancy only delays onReady, once per machine: a\n mod that has had it keeps running when this machine later joins another lobby, so it still checks core.net.role().",
+      "fields": [
+        {
+          "name": "dormant",
+          "type": "false",
+          "optional": true,
+          "description": "pass false to get onReady at once even when mod.json scope is \"host\" and this machine doesn't host",
+          "since": null
+        },
+        {
+          "name": "mod",
+          "type": "string",
+          "optional": false,
+          "description": "the connecting mod's name (its log tag)",
+          "since": null
+        },
+        {
+          "name": "need",
+          "type": "string",
+          "optional": false,
+          "description": "the oldest core the mod works with: \">=X.Y.Z\" (\"^X.Y.Z\" and a bare \"X.Y.Z\" read as \">=\")",
+          "since": null
+        },
+        {
+          "name": "onFail",
+          "type": "fun(message: string)",
+          "optional": true,
+          "description": "called with the one-line reason when the mod can't run",
+          "since": null
+        },
+        {
+          "name": "onReady",
+          "type": "fun(core: Nucleus.Core)",
+          "optional": true,
+          "description": "called on the game thread, under pcall, once core is ready",
+          "since": null
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "optional": true,
+          "description": "seconds to wait for core (default 60)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Core",
+      "description": "The core object that connect's onReady receives. Members are typed as the classes of their modules; a member is\nmissing when its module failed to load (the reason is logged).",
+      "fields": [
+        {
+          "name": "apply",
+          "type": "Nucleus.Apply",
+          "optional": false,
+          "description": "staged changes",
+          "since": null
+        },
+        {
+          "name": "call",
+          "type": "fun(op: string, payload?: string|number):boolean, string",
+          "optional": false,
+          "description": "the channel call (see Nucleus.Client.call)",
+          "since": null
+        },
+        {
+          "name": "catalog",
+          "type": "Nucleus.Catalog",
+          "optional": false,
+          "description": "the signed mod catalog",
+          "since": null
+        },
+        {
+          "name": "clock",
+          "type": "Nucleus.Clock",
+          "optional": false,
+          "description": "the monotonic clock",
+          "since": null
+        },
+        {
+          "name": "debug",
+          "type": "Nucleus.DebugStats",
+          "optional": false,
+          "description": "read-only debug counts",
+          "since": null
+        },
+        {
+          "name": "deref",
+          "type": "fun(handle: integer|nil):userdata|nil",
+          "optional": false,
+          "description": "turns a handle back into its object (see Nucleus.Ref.deref)",
+          "since": null
+        },
+        {
+          "name": "features",
+          "type": "fun():string[]",
+          "optional": false,
+          "description": "lists core's feature names, sorted",
+          "since": null
+        },
+        {
+          "name": "fn",
+          "type": "Nucleus.Fn",
+          "optional": false,
+          "description": "function interception",
+          "since": null
+        },
+        {
+          "name": "free",
+          "type": "fun(handle: integer|nil)",
+          "optional": false,
+          "description": "releases a handle (see Nucleus.Ref.free)",
+          "since": null
+        },
+        {
+          "name": "fs",
+          "type": "Nucleus.Fs",
+          "optional": false,
+          "description": "read-only listing of the game's Saved logs and crashes, and the Saved and Desktop paths",
+          "since": null
+        },
+        {
+          "name": "has",
+          "type": "fun(name: string):boolean",
+          "optional": false,
+          "description": "tells whether core has a feature",
+          "since": null
+        },
+        {
+          "name": "input",
+          "type": "Nucleus.Input",
+          "optional": false,
+          "description": "mod controls in the Controls menu",
+          "since": null
+        },
+        {
+          "name": "log",
+          "type": "Nucleus.Logger",
+          "optional": false,
+          "description": "a logger tagged with the connecting mod's name",
+          "since": null
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "description": "core's name (\"Nucleus\")",
+          "since": null
+        },
+        {
+          "name": "net",
+          "type": "Nucleus.Net",
+          "optional": false,
+          "description": "the net state and presence",
+          "since": null
+        },
+        {
+          "name": "pause",
+          "type": "Nucleus.Pause",
+          "optional": false,
+          "description": "pausing and enabling mods",
+          "since": null
+        },
+        {
+          "name": "ref",
+          "type": "fun(obj: userdata):integer",
+          "optional": false,
+          "description": "makes a weak handle (see Nucleus.Ref.ref)",
+          "since": null
+        },
+        {
+          "name": "restart",
+          "type": "Nucleus.Restart",
+          "optional": false,
+          "description": "relaunching the game",
+          "since": null
+        },
+        {
+          "name": "settings",
+          "type": "Nucleus.Settings",
+          "optional": false,
+          "description": "this mod's settings",
+          "since": null
+        },
+        {
+          "name": "ui",
+          "type": "Nucleus.Ui",
+          "optional": false,
+          "description": "the UI helpers",
+          "since": null
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "optional": false,
+          "description": "core's running version",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.DebugStatsResult",
+      "description": "",
+      "fields": [
+        {
+          "name": "calls",
+          "type": "integer",
+          "optional": false,
+          "description": "channel requests core has answered (the HUD's slow-tick reports excluded; this read counts)",
+          "since": null
+        },
+        {
+          "name": "faults",
+          "type": "integer",
+          "optional": false,
+          "description": "faults caught: channel handlers that threw plus the native part's caught faults",
+          "since": null
+        },
+        {
+          "name": "handles",
+          "type": "integer",
+          "optional": false,
+          "description": "weak handles alive now (made by Nucleus_Ref, not yet freed)",
+          "since": null
+        },
+        {
+          "name": "nativeMissing",
+          "type": "boolean",
+          "optional": true,
+          "description": "true when the native part lacks the handle count (handles is then 0)",
+          "since": null
+        },
+        {
+          "name": "slowTicks",
+          "type": "integer",
+          "optional": false,
+          "description": "HUD ticks over the 1000 us limit, every one (the warning is rate-limited, this is not)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.FnInterceptOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "action",
+          "type": "\"replace\"|\"skip\"",
+          "optional": false,
+          "description": "skip: the game's function doesn't run (a function that returns an object returns nil); replace: it doesn't run and returns value",
+          "since": null
+        },
+        {
+          "name": "fn",
+          "type": "string",
+          "optional": false,
+          "description": "an allowlisted function path",
+          "since": null
+        },
+        {
+          "name": "onCall",
+          "type": "fun(obj: userdata)",
+          "optional": true,
+          "description": "runs on the next frame after each call the rule applied to, under pcall, with the object called on",
+          "since": null
+        },
+        {
+          "name": "target",
+          "type": "userdata",
+          "optional": true,
+          "description": "the object to intercept on (nil: any instance)",
+          "since": null
+        },
+        {
+          "name": "value",
+          "type": "Nucleus.FnTip|userdata",
+          "optional": true,
+          "description": "the object returned by a replace (a UObject, or a tip from enemyTooltip)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.FnRule",
+      "description": "One interception rule",
+      "fields": [
+        {
+          "name": "action",
+          "type": "\"replace\"|\"skip\"",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "applied",
+          "type": "integer",
+          "optional": false,
+          "description": "calls the rule was applied to",
+          "since": null
+        },
+        {
+          "name": "fn",
+          "type": "string",
+          "optional": false,
+          "description": "the intercepted function's path",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "integer",
+          "optional": false,
+          "description": "the rule's id",
+          "since": null
+        },
+        {
+          "name": "mod",
+          "type": "string",
+          "optional": false,
+          "description": "the mod that owns it",
+          "since": null
+        },
+        {
+          "name": "seen",
+          "type": "integer",
+          "optional": false,
+          "description": "calls of the function seen",
+          "since": null
+        },
+        {
+          "name": "suspended",
+          "type": "boolean",
+          "optional": false,
+          "description": "true while runOriginal holds the rule",
+          "since": null
+        },
+        {
+          "name": "target",
+          "type": "string",
+          "optional": false,
+          "description": "the rule's target as core reports it",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.FnTip",
+      "description": "A tip for the game's enemy tooltip panel: plain data, usable as intercept's value. Its methods are set and free.",
+      "fields": [
+        {
+          "name": "free",
+          "type": "fun(self: Nucleus.FnTip)",
+          "optional": false,
+          "description": "frees the tip's handle (a second free does nothing; game thread)",
+          "since": null
+        },
+        {
+          "name": "set",
+          "type": "fun(self: Nucleus.FnTip, opts: Nucleus.FnTipOpts)",
+          "optional": false,
+          "description": "merges any of name, threat, status, text (all or nothing); a live panel is written at once (game thread; refuses a freed tip)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.FnTipOpts",
+      "description": "Fields of the enemy tooltip; for enemyTooltip a key left out starts as \"\", 2, nil and \"\", for tip:set it keeps its value.",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": true,
+          "description": "the enemy's name, 0 to 128 bytes",
+          "since": null
+        },
+        {
+          "name": "status",
+          "type": "boolean",
+          "optional": true,
+          "description": "true shows the STATUS line, false hides its text; nil (left out) shows no STATUS line",
+          "since": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": true,
+          "description": "0 to 1024 bytes; \"\\n\" breaks a line",
+          "since": null
+        },
+        {
+          "name": "threat",
+          "type": "integer",
+          "optional": true,
+          "description": "0 to 3 (EDiffculty)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.FsEntry",
+      "description": "",
+      "fields": [
+        {
+          "name": "isDir",
+          "type": "boolean",
+          "optional": false,
+          "description": "a folder",
+          "since": null
+        },
+        {
+          "name": "mtime",
+          "type": "integer",
+          "optional": false,
+          "description": "last write, Unix seconds",
+          "since": null
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false,
+          "description": "the entry's name (UTF-8)",
+          "since": null
+        },
+        {
+          "name": "size",
+          "type": "integer",
+          "optional": false,
+          "description": "bytes (0 for a folder)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.InputControl",
+      "description": "One of this mod's controls",
+      "fields": [
+        {
+          "name": "active",
+          "type": "boolean",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "gamepad",
+          "type": "string",
+          "optional": false,
+          "description": "the current gamepad key",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the control's id",
+          "since": null
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false,
+          "description": "the current keyboard or mouse key",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "description": "the row's name",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.InputControlOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "action",
+          "type": "string",
+          "optional": false,
+          "description": "the object path of this mod's InputAction (2 to 256 bytes of letters, digits, _ . / -, starting with /)",
+          "since": null
+        },
+        {
+          "name": "gamepad",
+          "type": "string",
+          "optional": false,
+          "description": "a gamepad key (slot 1), spelled as Unreal does (Gamepad_FaceButton_Right)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the control's id, ^[a-z0-9][a-z0-9-]{0,31}$",
+          "since": null
+        },
+        {
+          "name": "key",
+          "type": "string",
+          "optional": false,
+          "description": "a keyboard or mouse key (slot 0), spelled as Unreal does (LeftAlt)",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "description": "the row's name, 1 to 48 characters, no control characters",
+          "since": null
+        },
+        {
+          "name": "near",
+          "type": "string",
+          "optional": true,
+          "description": "the mapping name of the game row this one follows (Sprint); nil: the end of General",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.LogOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "debug",
+          "type": "boolean",
+          "optional": true,
+          "description": "true to print debug lines (default false)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Net.HostMod",
+      "description": "One mod of the host's list",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the mod's normalized id",
+          "since": null
+        },
+        {
+          "name": "netCompat",
+          "type": "string",
+          "optional": true,
+          "description": "the oldest version it works with over the network",
+          "since": null
+        },
+        {
+          "name": "scope",
+          "type": "string",
+          "optional": false,
+          "description": "SCOPE.BOTH or SCOPE.HOST_PLUS",
+          "since": null
+        },
+        {
+          "name": "version",
+          "type": "string",
+          "optional": false,
+          "description": "its version",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.PauseEnabled",
+      "description": "",
+      "fields": [
+        {
+          "name": "missing",
+          "type": "integer",
+          "optional": false,
+          "description": "recorded files or mod folders that are gone",
+          "since": null
+        },
+        {
+          "name": "mods",
+          "type": "integer",
+          "optional": false,
+          "description": "how many mods ENABLE MODS turns back on",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.PauseStaged",
+      "description": "",
+      "fields": [
+        {
+          "name": "mods",
+          "type": "integer",
+          "optional": false,
+          "description": "how many mods the pause turns off",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.PauseStatus",
+      "description": "",
+      "fields": [
+        {
+          "name": "count",
+          "type": "integer",
+          "optional": false,
+          "description": "how many mods it lists",
+          "since": null
+        },
+        {
+          "name": "mods",
+          "type": "string[]",
+          "optional": false,
+          "description": "their folder names",
+          "since": null
+        },
+        {
+          "name": "paused",
+          "type": "boolean",
+          "optional": false,
+          "description": "the pause record exists (the mods it lists are off)",
+          "since": null
+        },
+        {
+          "name": "staged",
+          "type": "\"enable\"|\"mod\"|\"none\"|\"other\"|\"pause\"",
+          "optional": false,
+          "description": "the change waiting for the restart (\"other\": an install, update or uninstall)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.PauseSwitched",
+      "description": "",
+      "fields": [
+        {
+          "name": "ops",
+          "type": "integer",
+          "optional": false,
+          "description": "how many operations the switch holds (renames and the mods.txt line)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.AuditFault",
+      "description": "",
+      "fields": [
+        {
+          "name": "detail",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "rule",
+          "type": "string",
+          "optional": false,
+          "description": "",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.AuditOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "host",
+          "type": "string",
+          "optional": true,
+          "description": "a game screen name (\"createServer\"); hud, journal and menu too",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 40 of A-Z a-z 0-9 . _ - , named in the log",
+          "since": null
+        },
+        {
+          "name": "screen",
+          "type": "table",
+          "optional": true,
+          "description": "a window handle (exactly one of screen and host)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.AuditResult",
+      "description": "",
+      "fields": [
+        {
+          "name": "edgeLabels",
+          "type": "integer",
+          "optional": true,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "elements",
+          "type": "integer",
+          "optional": false,
+          "description": "how many elements were walked",
+          "since": null
+        },
+        {
+          "name": "faults",
+          "type": "Nucleus.Ui.AuditFault[]",
+          "optional": false,
+          "description": "",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.BadgeOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "level",
+          "type": "\"error\"|\"info\"|\"neutral\"|\"off\"|\"warn\"",
+          "optional": true,
+          "description": "default neutral",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 32 characters on one line (drawn upper case)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ButtonOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "check",
+          "type": "fun(target: string|integer):boolean",
+          "optional": true,
+          "description": "refuses a click whose target no longer passes (needs `target`)",
+          "since": null
+        },
+        {
+          "name": "dimmed",
+          "type": "boolean",
+          "optional": true,
+          "description": "draw dimmed",
+          "since": null
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: visible, dimmed, ignores clicks (default true)",
+          "since": null
+        },
+        {
+          "name": "icon",
+          "type": "table",
+          "optional": true,
+          "description": "image source `{ icon = key }` or `{ game = path }`",
+          "since": null
+        },
+        {
+          "name": "iconSize",
+          "type": "table",
+          "optional": true,
+          "description": "icon size `{ w, h }` (needs `icon`)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": true,
+          "description": "label (up to 64 characters; nil or \"\" with an icon: icon only)",
+          "since": null
+        },
+        {
+          "name": "onClick",
+          "type": "fun(handle: table)",
+          "optional": false,
+          "description": "called on a click, on the game thread, inside pcall",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "optional": true,
+          "description": "draw with the selected look",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "Nucleus.Ui.ElementStyle",
+          "optional": true,
+          "description": "look of the button",
+          "since": null
+        },
+        {
+          "name": "target",
+          "type": "string|integer",
+          "optional": true,
+          "description": "bound action: handed to `onClick` as a second argument",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language",
+          "since": null
+        },
+        {
+          "name": "variant",
+          "type": "\"primary\"|\"standard\"",
+          "optional": true,
+          "description": "default standard",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.CheckboxOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "check",
+          "type": "fun(target: string|integer):boolean",
+          "optional": true,
+          "description": "refuses a click whose target no longer passes (needs `target`)",
+          "since": null
+        },
+        {
+          "name": "checked",
+          "type": "boolean",
+          "optional": true,
+          "description": "initial state (default false)",
+          "since": null
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: visible, dimmed, ignores clicks (default true)",
+          "since": null
+        },
+        {
+          "name": "focusable",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: mouse-only, keys and the pad skip it (default true)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "onChange",
+          "type": "fun(handle: table, checked: boolean, target: string|integer|nil)",
+          "optional": false,
+          "description": "called on a click, on the game thread, inside pcall",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "size",
+          "type": "number",
+          "optional": true,
+          "description": "side in canvas units, 16..64 (default: the theme's)",
+          "since": null
+        },
+        {
+          "name": "target",
+          "type": "string|integer",
+          "optional": true,
+          "description": "bound action: handed to `onChange` as a third argument",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ChoiceOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: visible, dimmed, ignores input (default true)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "onChange",
+          "type": "fun(handle: table, index: integer, option: string)",
+          "optional": false,
+          "description": "called on a change by the player, on the game thread, inside pcall",
+          "since": null
+        },
+        {
+          "name": "options",
+          "type": "string[]",
+          "optional": false,
+          "description": "1 to 64 options, each 1 to 64 bytes",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "selected",
+          "type": "integer",
+          "optional": true,
+          "description": "initial index (default 1)",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language (not with widget \"game\")",
+          "since": null
+        },
+        {
+          "name": "widget",
+          "type": "\"core\"|\"game\"",
+          "optional": true,
+          "description": "\"game\" is the game's own picker, on game screens only (default \"core\")",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ChoiceRangeOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "extra",
+          "type": "string[]",
+          "optional": true,
+          "description": "extra options put before the numbers",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": true,
+          "description": "checked when given",
+          "since": null
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "optional": false,
+          "description": "last value (not below min)",
+          "since": null
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "optional": false,
+          "description": "first value",
+          "since": null
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "optional": false,
+          "description": "step between values (greater than 0)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ConfirmOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "cancel",
+          "type": "string",
+          "optional": true,
+          "description": "cancel button label, 1 to 64 characters (default CANCEL)",
+          "since": null
+        },
+        {
+          "name": "confirm",
+          "type": "string",
+          "optional": true,
+          "description": "confirm button label, 1 to 64 characters (default CONFIRM)",
+          "since": null
+        },
+        {
+          "name": "onCancel",
+          "type": "fun()",
+          "optional": true,
+          "description": "called after the dialog closes on cancel (button, B/Escape, click outside, or `close`)",
+          "since": null
+        },
+        {
+          "name": "onConfirm",
+          "type": "fun()",
+          "optional": false,
+          "description": "called after the dialog closes on confirm",
+          "since": null
+        },
+        {
+          "name": "screen",
+          "type": "table",
+          "optional": true,
+          "description": "window handle (screen.open's) to open over and take the theme from",
+          "since": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 400 characters (newlines allowed)",
+          "since": null
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 64 characters on one line",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.DropdownOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: visible, dimmed, ignores input (default true)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "onChange",
+          "type": "fun(handle: table, index: integer, text: string)",
+          "optional": false,
+          "description": "called when the player picks a different option, inside pcall",
+          "since": null
+        },
+        {
+          "name": "options",
+          "type": "(string|{ text: string, count: integer? })[]",
+          "optional": false,
+          "description": "1 to 64 options; text 1 to 64 characters, count 0..999999",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "selected",
+          "type": "integer",
+          "optional": true,
+          "description": "initial index (default 1)",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language",
+          "since": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "optional": true,
+          "description": "96..1024 canvas units (default: the theme's)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ElementStyle",
+      "description": "",
+      "fields": [
+        {
+          "name": "align",
+          "type": "\"center\"|\"left\"|\"right\"",
+          "optional": true,
+          "description": "justification (text only)",
+          "since": null
+        },
+        {
+          "name": "background",
+          "type": "string|{ r: number, g: number, b: number, a: number? }",
+          "optional": true,
+          "description": "preset name or colour (each 0..1)",
+          "since": null
+        },
+        {
+          "name": "font",
+          "type": "string",
+          "optional": true,
+          "description": "a text role of the type scale (text only)",
+          "since": null
+        },
+        {
+          "name": "look",
+          "type": "\"game\"|\"plain\"",
+          "optional": true,
+          "description": "alias of `theme` (game = nightmare, plain = Polar Night); not with `theme`",
+          "since": null
+        },
+        {
+          "name": "minWidth",
+          "type": "integer",
+          "optional": true,
+          "description": "minimum width in canvas units, 0..1024 (text only)",
+          "since": null
+        },
+        {
+          "name": "overflow",
+          "type": "\"clip\"|\"ellipsis\"",
+          "optional": true,
+          "description": "fit a text to its box (text only)",
+          "since": null
+        },
+        {
+          "name": "padding",
+          "type": "string",
+          "optional": true,
+          "description": "padding preset name",
+          "since": null
+        },
+        {
+          "name": "theme",
+          "type": "\"nightmare\"|\"polar-night\"",
+          "optional": true,
+          "description": "draw the element in this theme",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.FilterlineOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "filters",
+          "type": "string[]",
+          "optional": true,
+          "description": "active filters, up to 64, each 1 to 64 characters (first 8 as plates, the rest as +N)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "onClear",
+          "type": "fun(handle: table)",
+          "optional": true,
+          "description": "called when the player presses CLEAR",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent on a host or in a panel; default top-left",
+          "since": null
+        },
+        {
+          "name": "shown",
+          "type": "integer",
+          "optional": false,
+          "description": "items shown, 0..999999 (not above total)",
+          "since": null
+        },
+        {
+          "name": "total",
+          "type": "integer",
+          "optional": false,
+          "description": "items in all, 0..999999",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.GameEvent",
+      "description": "",
+      "fields": [
+        {
+          "name": "event",
+          "type": "\"closed\"|\"lost\"|\"opened\"",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "optional": false,
+          "description": "the game screen's name",
+          "since": null
+        },
+        {
+          "name": "path",
+          "type": "string",
+          "optional": true,
+          "description": "the screen's path",
+          "since": null
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": true,
+          "description": "",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.GameGridCreateOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "align",
+          "type": "\"center\"|\"left\"",
+          "optional": true,
+          "description": "where the grid block sits in its box (default \"left\")",
+          "since": null
+        },
+        {
+          "name": "container",
+          "type": "string",
+          "optional": false,
+          "description": "widget name of a HorizontalBox of that screen",
+          "since": null
+        },
+        {
+          "name": "frame",
+          "type": "boolean",
+          "optional": true,
+          "description": "this mod's elements sit in the first game card's frame",
+          "since": null
+        },
+        {
+          "name": "gap",
+          "type": "integer",
+          "optional": true,
+          "description": "0 to 32 canvas units between items (default 4)",
+          "since": null
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "optional": false,
+          "description": "a game screen name (\"createServer\")",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the grid's id (the same id again replaces it)",
+          "since": null
+        },
+        {
+          "name": "marker",
+          "type": "boolean",
+          "optional": true,
+          "description": "every item gets a custom-value dot",
+          "since": null
+        },
+        {
+          "name": "rows",
+          "type": "integer",
+          "optional": false,
+          "description": "1 to 8",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.GameTabsCreateOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "container",
+          "type": "string",
+          "optional": false,
+          "description": "widget name of a VerticalBox of that screen",
+          "since": null
+        },
+        {
+          "name": "fallback",
+          "type": "string",
+          "optional": true,
+          "description": "the tab for a game child named in no group (default the first tab)",
+          "since": null
+        },
+        {
+          "name": "groups",
+          "type": "table<string, (string|table)[]>",
+          "optional": false,
+          "description": "tab id (or \"none\") -> ordered game child names and handles of this mod's elements",
+          "since": null
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "optional": false,
+          "description": "a game screen name (\"createServer\")",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the bar's element id",
+          "since": null
+        },
+        {
+          "name": "keys",
+          "type": "boolean",
+          "optional": true,
+          "description": "LB/RB and Q/E select (default true)",
+          "since": null
+        },
+        {
+          "name": "onReset",
+          "type": "fun(handle: table, tabId: string)",
+          "optional": true,
+          "description": "runs after RESET TAB",
+          "since": null
+        },
+        {
+          "name": "onSelect",
+          "type": "fun(id: string, how: string)",
+          "optional": false,
+          "description": "runs after a switch the player made (\"click\", \"keys\")",
+          "since": null
+        },
+        {
+          "name": "othersTab",
+          "type": "string",
+          "optional": true,
+          "description": "the tab other mods' rows join when they name none (default the first tab)",
+          "since": null
+        },
+        {
+          "name": "selected",
+          "type": "string",
+          "optional": false,
+          "description": "the tab shown at every open",
+          "since": null
+        },
+        {
+          "name": "tabs",
+          "type": "Nucleus.Ui.TabItem[]",
+          "optional": false,
+          "description": "1 to 8 tabs",
+          "since": null
+        },
+        {
+          "name": "theme",
+          "type": "\"nightmare\"|\"polar-night\"",
+          "optional": true,
+          "description": "the screen's theme, one value per host",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.HintItem",
+      "description": "",
+      "fields": [
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "drawn dim, not clickable",
+          "since": null
+        },
+        {
+          "name": "kb",
+          "type": "string",
+          "optional": true,
+          "description": "up to 3 keys joined by \"+\" (\"del\", \"shift+del\", \"f5\"): shown as key glyphs while the keyboard is current",
+          "since": null
+        },
+        {
+          "name": "key",
+          "type": "\"a\"|\"dpad\"|\"kb\"|\"lb\"|\"lbrb\"...(+3)",
+          "optional": false,
+          "description": "the pad glyph shown (\"kb\": the keyboard chip only)",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 32 bytes",
+          "since": null
+        },
+        {
+          "name": "onClick",
+          "type": "fun(handle: table)",
+          "optional": true,
+          "description": "makes the hint clickable",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.HintsCreateOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "back",
+          "type": "boolean|Nucleus.Ui.HintsGameButton|fun(handle: table)",
+          "optional": true,
+          "description": "on a window: show B BACK (default true; needs close = true); on a game screen: a function (or a gameButton table) called on a click of BACK",
+          "since": null
+        },
+        {
+          "name": "helpLine",
+          "type": "boolean",
+          "optional": true,
+          "description": "a game bar's help line",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the bar's id",
+          "since": null
+        },
+        {
+          "name": "items",
+          "type": "Nucleus.Ui.HintItem[]",
+          "optional": false,
+          "description": "0 to 8 items",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "Nucleus.Ui.HintsPlace",
+          "optional": false,
+          "description": "a window ({ screen }) or a game container ({ host, container, at = \"end\" })",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.HintsGameButton",
+      "description": "",
+      "fields": [
+        {
+          "name": "fallback",
+          "type": "fun(handle: table)",
+          "optional": true,
+          "description": "runs when pressing the game's button fails",
+          "since": null
+        },
+        {
+          "name": "gameButton",
+          "type": "string|fun(screen: userdata):userdata",
+          "optional": false,
+          "description": "a property name of the game screen, or a resolver of the button",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.HintsPlace",
+      "description": "",
+      "fields": [
+        {
+          "name": "at",
+          "type": "\"end\"",
+          "optional": true,
+          "description": "with host",
+          "since": null
+        },
+        {
+          "name": "container",
+          "type": "string",
+          "optional": true,
+          "description": "a game box's widget name (with host)",
+          "since": null
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "optional": true,
+          "description": "a game screen name (a game bar)",
+          "since": null
+        },
+        {
+          "name": "screen",
+          "type": "table",
+          "optional": true,
+          "description": "a window handle (a window's bar)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ImageChanges",
+      "description": "",
+      "fields": [
+        {
+          "name": "dimmed",
+          "type": "boolean",
+          "optional": true,
+          "description": "dimmed or not",
+          "since": null
+        },
+        {
+          "name": "image",
+          "type": "table|false",
+          "optional": true,
+          "description": "new source (false clears it)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ImageOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "dimmed",
+          "type": "boolean",
+          "optional": true,
+          "description": "draw dimmed",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "image",
+          "type": "table",
+          "optional": true,
+          "description": "source: `{ icon = key }`, `{ game = path }`, `{ file = path }` or `{ cache = sha256 }` (file and cache take optional maxBytes, minPx, maxPx)",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "size",
+          "type": "table|number[]",
+          "optional": true,
+          "description": "size `{ w, h }` in canvas units, each 4..512",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "{ tint: { r: number, g: number, b: number, a: number? }? }",
+          "optional": true,
+          "description": "tint colour, each 0..1",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ListOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "entry",
+          "type": "table",
+          "optional": true,
+          "description": "handle of a control on the side panel (needs `side`): A, Enter or Right on a row moves focus to it, B or Escape returns to the row",
+          "since": null
+        },
+        {
+          "name": "freezeWhenCovered",
+          "type": "boolean",
+          "optional": true,
+          "description": "hold back `onFocus` while another window is above this one",
+          "since": null
+        },
+        {
+          "name": "gap",
+          "type": "\"compact\"|\"loose\"|\"normal\"|\"tight\"",
+          "optional": true,
+          "description": "space between children; default compact",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "onFocus",
+          "type": "fun(list: table, row: table)",
+          "optional": true,
+          "description": "called when focus moves into a different row",
+          "since": null
+        },
+        {
+          "name": "onReorder",
+          "type": "fun(list: table, ids: string[])",
+          "optional": true,
+          "description": "called after a finished move with every child's id in the new order (needs `reorderable`)",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent on a host with a cursor; default top-right",
+          "since": null
+        },
+        {
+          "name": "reorderable",
+          "type": "boolean",
+          "optional": true,
+          "description": "the player can reorder the rows (in a window)",
+          "since": null
+        },
+        {
+          "name": "rowHeight",
+          "type": "number",
+          "optional": true,
+          "description": "height of a row in units (16..200); the row's padding makes up the difference",
+          "since": null
+        },
+        {
+          "name": "side",
+          "type": "table",
+          "optional": true,
+          "description": "handle of a panel on the same window, for Right/Left navigation",
+          "since": null
+        },
+        {
+          "name": "size",
+          "type": "number[]|{ w: number, h: number }",
+          "optional": false,
+          "description": "width and height in canvas units, each 32..4096",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "Nucleus.Ui.ElementStyle",
+          "optional": true,
+          "description": "look of the list",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.MenuEntryOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "table<string, string>",
+          "optional": false,
+          "description": "the button's text by language, with an `en` fallback (1 to 64 bytes each)",
+          "since": null
+        },
+        {
+          "name": "onClick",
+          "type": "fun(handle: table)",
+          "optional": false,
+          "description": "called on a click, inside pcall",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "\"options\"|\"primary\"|{ preset: string?, textColor: any, hoverColor: any, fontSize: integer?, bold: boolean?, italic: boolean? }",
+          "optional": true,
+          "description": "look; default \"options\"",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.NoticeAction",
+      "description": "",
+      "fields": [
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 32 bytes",
+          "since": null
+        },
+        {
+          "name": "onClick",
+          "type": "fun(handle: table)",
+          "optional": false,
+          "description": "called on a click",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.NoticeOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "action",
+          "type": "Nucleus.Ui.NoticeAction",
+          "optional": true,
+          "description": "a button at the notice's right",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "level",
+          "type": "\"error\"|\"info\"|\"warn\"",
+          "optional": true,
+          "description": "default info",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent on a host with a cursor or in a panel; default top-left",
+          "since": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": true,
+          "description": "one line, 0 to 160 bytes of UTF-8 (default empty)",
+          "since": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "optional": true,
+          "description": "160..3840 canvas units (default: hug the content)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.PanelOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "gap",
+          "type": "\"loose\"|\"normal\"|\"tight\"",
+          "optional": true,
+          "description": "space between children; default tight",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "layout",
+          "type": "\"horizontal\"|\"vertical\"",
+          "optional": true,
+          "description": "default vertical",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent on a host (a panel can't go inside a panel); default top-right",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "Nucleus.Ui.ElementStyle",
+          "optional": true,
+          "description": "look of the panel",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.PlaceAbsolute",
+      "description": "",
+      "fields": [
+        {
+          "name": "anchor",
+          "type": "\"bottom-left\"|\"bottom-right\"|\"center\"|\"top-left\"|\"top-right\"",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "x",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.PlaceIntent",
+      "description": "A placement intent: exactly one of corner, near, absolute (or panel, list, row, container, screen+area).",
+      "fields": [
+        {
+          "name": "absolute",
+          "type": "Nucleus.Ui.PlaceAbsolute",
+          "optional": true,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "after",
+          "type": "string",
+          "optional": true,
+          "description": "a game child's name, with container",
+          "since": null
+        },
+        {
+          "name": "align",
+          "type": "\"center\"|\"end\"|\"start\"",
+          "optional": true,
+          "description": "with near",
+          "since": null
+        },
+        {
+          "name": "area",
+          "type": "\"banner\"|\"tabs\"",
+          "optional": true,
+          "description": "a panel window's top bar or banner area (with screen)",
+          "since": null
+        },
+        {
+          "name": "at",
+          "type": "\"end\"",
+          "optional": true,
+          "description": "with container",
+          "since": null
+        },
+        {
+          "name": "before",
+          "type": "string",
+          "optional": true,
+          "description": "a game child's name, with container",
+          "since": null
+        },
+        {
+          "name": "container",
+          "type": "string",
+          "optional": true,
+          "description": "a game screen box's widget name (host a game screen)",
+          "since": null
+        },
+        {
+          "name": "corner",
+          "type": "\"bottom-left\"|\"bottom-right\"|\"top-left\"|\"top-right\"",
+          "optional": true,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "fill",
+          "type": "number",
+          "optional": true,
+          "description": "weight 0.1 to 16 inside a row",
+          "since": null
+        },
+        {
+          "name": "gap",
+          "type": "string",
+          "optional": true,
+          "description": "\"tight\", \"normal\" or \"loose\" (\"compact\" in a list)",
+          "since": null
+        },
+        {
+          "name": "host",
+          "type": "string",
+          "optional": true,
+          "description": "hud",
+          "since": null
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "optional": true,
+          "description": "insert before the game's n-th child, with container",
+          "since": null
+        },
+        {
+          "name": "inset",
+          "type": "string",
+          "optional": true,
+          "description": "a gap name, with region",
+          "since": null
+        },
+        {
+          "name": "list",
+          "type": "table",
+          "optional": true,
+          "description": "a list handle: the element goes inside it",
+          "since": null
+        },
+        {
+          "name": "near",
+          "type": "string",
+          "optional": true,
+          "description": "\"crosshair\" (hud) or a Journal region name",
+          "since": null
+        },
+        {
+          "name": "offset",
+          "type": "Nucleus.Ui.PlaceOffset",
+          "optional": true,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "panel",
+          "type": "table",
+          "optional": true,
+          "description": "a panel handle: the element goes inside it",
+          "since": null
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "optional": true,
+          "description": "a Journal region, with corner (host \"journal\")",
+          "since": null
+        },
+        {
+          "name": "row",
+          "type": "table",
+          "optional": true,
+          "description": "a row handle: the element goes inside it",
+          "since": null
+        },
+        {
+          "name": "screen",
+          "type": "table",
+          "optional": true,
+          "description": "a window handle (host \"screen\")",
+          "since": null
+        },
+        {
+          "name": "side",
+          "type": "\"above\"|\"below\"|\"left\"|\"right\"",
+          "optional": true,
+          "description": "with near",
+          "since": null
+        },
+        {
+          "name": "tab",
+          "type": "string",
+          "optional": true,
+          "description": "a tab id of the container's game tab bar, with container",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.PlaceOffset",
+      "description": "",
+      "fields": [
+        {
+          "name": "x",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "y",
+          "type": "number",
+          "optional": false,
+          "description": "",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ProgressOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "steps",
+          "type": "integer",
+          "optional": true,
+          "description": "2..10: draw that many segments instead of a bar",
+          "since": null
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "optional": false,
+          "description": "a bar: 0..1; with `steps`: the integer number of steps done, 0..steps",
+          "since": null
+        },
+        {
+          "name": "width",
+          "type": "integer",
+          "optional": true,
+          "description": "32..2048 canvas units (default: the theme's)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.RowOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "check",
+          "type": "fun(target: string|integer):boolean",
+          "optional": true,
+          "description": "refuses a reset whose target no longer passes (needs `target`)",
+          "since": null
+        },
+        {
+          "name": "control",
+          "type": "table",
+          "optional": true,
+          "description": "checkbox, choice, slider or button handle placed into the row (needs `like`)",
+          "since": null
+        },
+        {
+          "name": "gap",
+          "type": "\"compact\"|\"loose\"|\"normal\"|\"tight\"",
+          "optional": true,
+          "description": "space between children; default tight",
+          "since": null
+        },
+        {
+          "name": "help",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "help text shown on the \"?\" or in the window's help line",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "game-style row's label (needs `like`)",
+          "since": null
+        },
+        {
+          "name": "labelAlign",
+          "type": "\"center\"|\"left\"|\"right\"",
+          "optional": true,
+          "description": "label justification (needs `like`)",
+          "since": null
+        },
+        {
+          "name": "like",
+          "type": "string",
+          "optional": true,
+          "description": "name of a game row on the open game screen: makes a game-style row",
+          "since": null
+        },
+        {
+          "name": "locked",
+          "type": "boolean",
+          "optional": true,
+          "description": "can't be dragged in a reorderable list",
+          "since": null
+        },
+        {
+          "name": "marker",
+          "type": "boolean",
+          "optional": true,
+          "description": "reserve a column for the custom-value dot",
+          "since": null
+        },
+        {
+          "name": "onReset",
+          "type": "fun(handle: table, how: \"click\"|\"keys\", target: string|integer|nil)",
+          "optional": true,
+          "description": "called when the dot is clicked or reset by key (needs `marker`)",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent: `{ list = h }`, `{ panel = h }` or a host intent; default top-right",
+          "since": null
+        },
+        {
+          "name": "questionMark",
+          "type": "boolean",
+          "optional": true,
+          "description": "keep a game-style row's \"?\" popup where a help line shows (needs `like`)",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "Nucleus.Ui.ElementStyle",
+          "optional": true,
+          "description": "look of the row",
+          "since": null
+        },
+        {
+          "name": "target",
+          "type": "string|integer",
+          "optional": true,
+          "description": "bound action: handed to `onReset` as a third argument (needs `onReset`)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ScreenActions",
+      "description": "",
+      "fields": [
+        {
+          "name": "details",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "F2",
+          "since": null
+        },
+        {
+          "name": "fulltext",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "F1",
+          "since": null
+        },
+        {
+          "name": "lb",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "LB and the key Q",
+          "since": null
+        },
+        {
+          "name": "rb",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "RB and the key E",
+          "since": null
+        },
+        {
+          "name": "resetRow",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "Delete (a window without marker rows)",
+          "since": null
+        },
+        {
+          "name": "resetTab",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "Shift+Delete (a window without a reset bar)",
+          "since": null
+        },
+        {
+          "name": "search",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "Ctrl+F",
+          "since": null
+        },
+        {
+          "name": "x",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "the pad's X (a reset bar's confirm opens instead when the window has one)",
+          "since": null
+        },
+        {
+          "name": "y",
+          "type": "fun(window: table)",
+          "optional": true,
+          "description": "the pad's Y",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ScreenEvent",
+      "description": "",
+      "fields": [
+        {
+          "name": "event",
+          "type": "\"closed\"|\"lost\"|\"opened\"",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the window's id",
+          "since": null
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false,
+          "description": "for closed: \"close\", \"api\" or \"parent\"; for opened: \"screen.open\"",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ScreenOpenOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "actions",
+          "type": "Nucleus.Ui.ScreenActions",
+          "optional": true,
+          "description": "pad and keyboard actions; each open sets or replaces them",
+          "since": null
+        },
+        {
+          "name": "close",
+          "type": "boolean",
+          "optional": true,
+          "description": "core's BACK button, Escape and B close it (default true)",
+          "since": null
+        },
+        {
+          "name": "dismiss",
+          "type": "\"outside\"",
+          "optional": true,
+          "description": "a click outside closes it (needs close = true; core 0.36.0)",
+          "since": "0.36.0"
+        },
+        {
+          "name": "eyebrow",
+          "type": "string",
+          "optional": true,
+          "description": "a line above the title (needs title)",
+          "since": null
+        },
+        {
+          "name": "helpLine",
+          "type": "boolean",
+          "optional": true,
+          "description": "a fixed-height help line slot for row help",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the window's id (unique among this mod's windows)",
+          "since": null
+        },
+        {
+          "name": "over",
+          "type": "\"createServer\"|\"match\"|\"pauseMenu\"",
+          "optional": true,
+          "description": "a window over that game screen, opened only while it is (core 0.29.0; pauseMenu: core story 62); \"match\" (core story 64): a window over the HUD in the lobby and in a match (no title-screen menu, a local player), cursor and UI-only input on while it is open, closed with reason \"parent\" at a map change",
+          "since": "0.29.0"
+        },
+        {
+          "name": "returnTo",
+          "type": "userdata",
+          "optional": true,
+          "description": "a widget that gets keyboard focus back at the close (needs over; core 0.29.0; ignored over \"match\")",
+          "since": "0.29.0"
+        },
+        {
+          "name": "size",
+          "type": "Nucleus.Ui.ScreenSize",
+          "optional": true,
+          "description": "a fixed card size (core 0.36.0)",
+          "since": "0.36.0"
+        },
+        {
+          "name": "theme",
+          "type": "\"nightmare\"|\"polar-night\"",
+          "optional": true,
+          "description": "the window's theme (core 0.41.0)",
+          "since": "0.41.0"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": true,
+          "description": "makes the window a standard panel with this title (core 0.41.0)",
+          "since": "0.41.0"
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.ScreenSize",
+      "description": "",
+      "fields": [
+        {
+          "name": "h",
+          "type": "integer",
+          "optional": false,
+          "description": "card height in canvas units, 240 to 2160",
+          "since": null
+        },
+        {
+          "name": "w",
+          "type": "integer",
+          "optional": false,
+          "description": "card width in canvas units, 320 to 3840",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.SliderOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "defaultValue",
+          "type": "number",
+          "optional": true,
+          "description": "value of Default (default: min)",
+          "since": null
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: visible, dimmed, ignores input (default true)",
+          "since": null
+        },
+        {
+          "name": "hint",
+          "type": "string",
+          "optional": true,
+          "description": "text shown in the empty box while at Default (at most 64 bytes)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "optional": false,
+          "description": "highest value",
+          "since": null
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "optional": false,
+          "description": "lowest value (below max)",
+          "since": null
+        },
+        {
+          "name": "onChange",
+          "type": "fun(handle: table, value: number|nil)",
+          "optional": false,
+          "description": "called at the end of a drag or a commit that changes the value, inside pcall",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "optional": false,
+          "description": "step (greater than 0; at most 10000 steps)",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language",
+          "since": null
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "optional": true,
+          "description": "initial value inside min..max (nil: Default)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.SpinnerOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.TabItem",
+      "description": "",
+      "fields": [
+        {
+          "name": "badge",
+          "type": "string",
+          "optional": true,
+          "description": "0 to 8 bytes shown after the label",
+          "since": null
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 32 of letters, digits, _ . -; unique in the bar",
+          "since": null
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false,
+          "description": "1 to 32 bytes",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.TabsCreateOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the bar's element id",
+          "since": null
+        },
+        {
+          "name": "keys",
+          "type": "boolean",
+          "optional": true,
+          "description": "LB/RB and Q/E select (default true)",
+          "since": null
+        },
+        {
+          "name": "onReset",
+          "type": "fun(handle: table, tabId: string)",
+          "optional": true,
+          "description": "runs after RESET TAB in the reset confirm (core 0.37.0)",
+          "since": "0.37.0"
+        },
+        {
+          "name": "onSelect",
+          "type": "fun(id: string, how: string)",
+          "optional": false,
+          "description": "runs after a switch; how is \"click\" or \"keys\"",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "Nucleus.Ui.PlaceIntent",
+          "optional": true,
+          "description": "a host with a cursor or a panel (default the top-left corner)",
+          "since": null
+        },
+        {
+          "name": "selected",
+          "type": "string",
+          "optional": false,
+          "description": "the selected tab's id (an enabled tab)",
+          "since": null
+        },
+        {
+          "name": "tabs",
+          "type": "Nucleus.Ui.TabItem[]",
+          "optional": false,
+          "description": "1 to 8 tabs",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.TextboxOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "optional": true,
+          "description": "false: visible, dimmed, takes no input (default true)",
+          "since": null
+        },
+        {
+          "name": "hint",
+          "type": "string",
+          "optional": true,
+          "description": "shown while the box is empty (at most 64 bytes)",
+          "since": null
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod",
+          "since": null
+        },
+        {
+          "name": "maxChars",
+          "type": "integer",
+          "optional": true,
+          "description": "1..256 (default 64)",
+          "since": null
+        },
+        {
+          "name": "onChange",
+          "type": "fun(handle: table, text: string)",
+          "optional": true,
+          "description": "called when the text changes by typing or pasting",
+          "since": null
+        },
+        {
+          "name": "onCommit",
+          "type": "fun(handle: table, text: string)",
+          "optional": true,
+          "description": "called on Enter or when the box loses focus",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": true,
+          "description": "initial text (valid UTF-8, no control characters, at most maxChars characters)",
+          "since": null
+        },
+        {
+          "name": "tooltip",
+          "type": "string|table<string, string>",
+          "optional": true,
+          "description": "tooltip text or texts by language",
+          "since": null
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "optional": true,
+          "description": "64..1024 canvas units (default 320)",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.TextOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "unique per mod: A-Z a-z 0-9 _ . - ; creating the same id again updates the element",
+          "since": null
+        },
+        {
+          "name": "place",
+          "type": "table",
+          "optional": true,
+          "description": "placement intent (see core.ui.place); default top-right",
+          "since": null
+        },
+        {
+          "name": "style",
+          "type": "Nucleus.Ui.ElementStyle",
+          "optional": true,
+          "description": "look of the text",
+          "since": null
+        },
+        {
+          "name": "text",
+          "type": "string|number",
+          "optional": true,
+          "description": "the text shown (default empty)",
+          "since": null
+        },
+        {
+          "name": "wrap",
+          "type": "number",
+          "optional": true,
+          "description": "wrap width in canvas units; fixed for the element's life",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Ui.WorldTabsCreateOpts",
+      "description": "",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false,
+          "description": "the bar's id (one per Lua state)",
+          "since": null
+        },
+        {
+          "name": "keys",
+          "type": "boolean",
+          "optional": true,
+          "description": "LB/RB and Q/E step the game's tab (default true)",
+          "since": null
+        },
+        {
+          "name": "onReset",
+          "type": "fun(handle: table, tabId: string)",
+          "optional": true,
+          "description": "runs after RESET TAB",
+          "since": null
+        },
+        {
+          "name": "onSelect",
+          "type": "fun(id: string, how: string)",
+          "optional": true,
+          "description": "runs after the player changed tab (\"click\", \"keys\"), never for the open's first tab",
+          "since": null
+        },
+        {
+          "name": "othersTab",
+          "type": "string",
+          "optional": true,
+          "description": "\"expedition\", \"crew\", \"enemies\" or \"supplies\": the tab elements naming none join",
+          "since": null
+        },
+        {
+          "name": "theme",
+          "type": "\"nightmare\"|\"polar-night\"",
+          "optional": true,
+          "description": "the screen's theme, one value per host",
+          "since": null
+        }
+      ]
+    },
+    {
+      "name": "Nucleus.Version",
+      "description": "A parsed version.",
+      "fields": [
+        {
+          "name": "major",
+          "type": "integer",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "minor",
+          "type": "integer",
+          "optional": false,
+          "description": "",
+          "since": null
+        },
+        {
+          "name": "patch",
+          "type": "integer",
+          "optional": false,
+          "description": "",
+          "since": null
         }
       ]
     }

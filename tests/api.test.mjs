@@ -257,3 +257,110 @@ test('the committed file renders in the page without a failure, for every module
     assert.equal(textsOf(doc.getElementById('functions'), 'api-sig').length, m.functions.length, m.module);
   }
 });
+
+// ---- option tables ("types") ----
+
+const withTypes = () => ({
+  ...sample(),
+  types: [
+    {
+      name: 'Fx.Opts', description: 'Options for show.', fields: [
+        { name: 'rowHeight', type: 'number', optional: true, description: 'height of a row', since: '0.29.0' },
+        { name: 'inner', type: 'Fx.Inner?', optional: true, description: 'nested', since: null },
+        { name: '<b>evil</b>', type: '"a"|"b"', optional: false, description: '<img src=x onerror=alert(1)>', since: null },
+      ],
+    },
+    { name: 'Fx.Inner', description: '', fields: [{ name: 'back', type: 'Fx.Opts', optional: true, description: 'cycle', since: null }, { name: 'leaf', type: 'string', optional: false, description: '', since: null }] },
+    { name: 'Fx.Unused', description: '', fields: [{ name: 'zzz', type: 'string', optional: false, description: '', since: null }] },
+  ],
+});
+const withOptsParam = () => {
+  const d = withTypes();
+  d.modules[0].functions[0].params[1] = { name: 'opts', type: 'Fx.Opts|nil', optional: true, description: 'the options' };
+  return d;
+};
+
+test('parseApi keeps the types as a Map; a missing or bad types is empty, not a failure', () => {
+  const r = parseApi(JSON.stringify(withTypes()));
+  assert.equal(r.types.size, 3);
+  assert.equal(r.types.get('Fx.Opts').fields[0].since, '0.29.0');
+  assert.equal(parseApi(JSON.stringify(sample())).types.size, 0);
+  assert.equal(parseApi(JSON.stringify({ ...sample(), types: 'no' })).types.size, 0);
+  assert.equal(parseApi(JSON.stringify({ ...sample(), types: [null, 3, { name: '' }, { name: 'A', fields: 'x' }, { name: 'B', fields: [null, { name: 5 }, { name: 'k' }] }] })).types.size, 2);
+});
+
+test('a parameter typed with a class gets a keys list: name, type, optional mark, since, description; nested classes once', async () => {
+  const { $ } = await run(withOptsParam());
+  const f = $('functions');
+  assert.deepEqual(textsOf(f, 'api-keys-title'), ['Fx.Opts keys (3)', 'Fx.Inner keys (2)']);
+  assert.deepEqual(textsOf(f, 'api-name'), ['id', 'opts', 'rowHeight', 'inner', 'back', 'leaf', '<b>evil</b>', 'ok']);
+  assert.deepEqual(textsOf(f, 'api-key-since'), [' since 0.29.0']);
+  assert.ok(textsOf(f, 'api-optional').includes(' required'));
+  assert.ok(textsOf(f, 'description').includes('Options for show.'));
+  const open = [...f.walk()].filter((e) => e.tagName === 'details' && e.hasAttribute('open'));
+  assert.equal(open.length, 0, 'closed without a search');
+});
+
+test('hostile key names, types and descriptions stay text', async () => {
+  const { doc } = await run(withOptsParam());
+  assertSafeTree(doc.body);
+  assert.ok(!serialize(doc.body).includes('<img'));
+  assert.ok(serialize(doc.body).includes('&lt;img src=x onerror=alert(1)&gt;'));
+});
+
+test('searching a key name finds the function that takes the class and opens the table', async () => {
+  const { $, doc } = await run(withOptsParam());
+  $('search').value = 'rowheight';
+  $('search').dispatch('input');
+  assertSafeTree(doc.body);
+  assert.deepEqual(textsOf($('functions'), 'api-sig'), ['nucleus.ui.show(id, opts?) -> boolean ok']);
+  const open = [...$('functions').walk()].filter((e) => e.tagName === 'details' && e.hasAttribute('open'));
+  assert.ok(open.length >= 1);
+  $('search').value = 'leaf';
+  $('search').dispatch('input');
+  assert.equal(textsOf($('functions'), 'api-sig').length, 1, 'a key of a nested class is found too');
+  $('search').value = 'zzz';
+  $('search').dispatch('input');
+  assert.equal($('status').textContent, MESSAGES['no-match'], 'a class no function reaches is not a hit');
+});
+
+test('search with types: words are ANDed across name and keys; no types means names only', () => {
+  const r = parseApi(JSON.stringify(withOptsParam()));
+  assert.deepEqual(search(r.modules, 'show rowheight', r.types).map((m) => m.module), ['nucleus.ui']);
+  assert.deepEqual(search(r.modules, 'send rowheight', r.types), []);
+  assert.deepEqual(search(r.modules, 'rowheight'), []);
+});
+
+test('a class cycle does not hang and the depth is bounded', () => {
+  const types = [];
+  for (let i = 0; i < 12; i += 1) types.push({ name: `T${i}`, fields: [{ name: `k${i}`, type: `T${(i + 1) % 12}`, optional: true }] });
+  const d = { modules: [{ module: 'm', functions: [{ name: 'f', params: [{ name: 'o', type: 'T0' }] }] }], types };
+  const r = parseApi(JSON.stringify(d));
+  const doc = new FakeDocument();
+  const art = renderFunction(doc, 'm', r.modules[0].functions[0], { types: r.types, words: [], memo: new Map() });
+  const titles = [...art.walk()].filter((e) => e.getAttribute('class') === 'api-keys-title');
+  assert.equal(titles.length, 3);
+  assert.deepEqual(search(r.modules, 'k11', r.types).map((m) => m.module), ['m'], 'a key deep in a chain is still found');
+});
+
+test('?q= fills the search box and shows the matches', async () => {
+  const { $, state } = await run(withOptsParam(), '?q=rowHeight');
+  assert.equal(state.kind, 'search');
+  assert.equal($('search').value, 'rowHeight');
+});
+
+test('the committed file: ScreenOpenOpts and ListOpts keys are on the page, and no module page is huge', async () => {
+  const r = parseApi(COMMITTED);
+  assert.ok(r.types.size > 10, 'the export carries types');
+  const key = (cls, k) => r.types.get(cls)?.fields.some((f) => f.name === k);
+  assert.ok(key('Nucleus.Ui.ScreenOpenOpts', 'over') && key('Nucleus.Ui.ScreenOpenOpts', 'returnTo'));
+  assert.ok(key('Nucleus.Ui.ListOpts', 'entry') && key('Nucleus.Ui.ListOpts', 'rowHeight'));
+  const { $ } = await run(COMMITTED, '?q=rowHeight');
+  const sigs = textsOf($('functions'), 'api-sig');
+  assert.ok(sigs.some((s) => s.startsWith('nucleus.ui.list.create(')), sigs.join('\n'));
+  assert.ok(textsOf($('functions'), 'api-keys-title').some((t) => t.startsWith('Nucleus.Ui.ListOpts keys')));
+  for (const m of r.modules) {
+    const { doc } = await run(COMMITTED, `?m=${encodeURIComponent(m.module)}`);
+    assert.ok([...doc.body.walk()].length < 20000, `${m.module}: node count`);
+  }
+});
