@@ -17,7 +17,7 @@ the game's developers.
   leaves the letter.
 - `api/`: the Nucleus API reference for mod authors, rendered by `assets/api.js` from `api/nucleus.json`, a committed
   export of the annotations in Nucleus's Lua (workspace `tools/api-docs/export.ps1 -Root mods/Nucleus/lua/pkg -Public
-  mods/Nucleus/api.json -Out <file>` on Nucleus `main`; refresh it by copying the output over `api/nucleus.json`). The
+  mods/Nucleus/api.json -Out <file>` on Nucleus `main`; `tools/release/prepare.ps1` does this after each Nucleus release, from the release tag, as a local commit `API reference: Nucleus <version>` on `main` that the maintainer pushes; for a one-off, copy the output over `api/nucleus.json`). The
   file is read as untrusted data like the catalog: text only, lengths and counts bounded. Modules are listed beside
   the functions (`api/?m=<module>`), and the search box filters by module and function name.
 - `index.html` also carries the "Download the installer" button: the latest `Install-NNMods.exe` from the
