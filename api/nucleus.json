@@ -329,6 +329,38 @@
       ]
     },
     {
+      "module": "nucleus.debugstats",
+      "description": " core.debug (core story 65, Dev Tools D2a): read-only counts of what core has seen since it started. Counts only: no\n object, name, path or request content ever appears in them. Over core's channel op debug-stats (core's Lua state owns\n the fault, call and slow-tick counters; its native part owns the live weak-handle count). Never raises.",
+      "functions": [
+        {
+          "name": "stats",
+          "method": false,
+          "description": "Reads core's debug counts: a fresh table of non-negative integers each call. Takes no arguments; never raises.",
+          "since": "0.55.0",
+          "params": [
+            {
+              "name": "...",
+              "type": "any",
+              "optional": false,
+              "description": "no argument is accepted; any argument returns nil, \"takes no arguments\""
+            }
+          ],
+          "returns": [
+            {
+              "type": "Nucleus.DebugStatsResult|nil",
+              "name": "stats",
+              "description": "the counts, or nil with a reason"
+            },
+            {
+              "type": "string?",
+              "name": "reason",
+              "description": "when nil: \"takes no arguments\", \"core is not connected\", the channel's reply, or \"bad answer\""
+            }
+          ]
+        }
+      ]
+    },
+    {
       "module": "nucleus.fn",
       "description": "",
       "functions": [
@@ -5126,7 +5158,7 @@
         {
           "name": "open",
           "method": false,
-          "description": "Opens a full-screen window over the title-screen menu (core.ui.screen.open), or returns the handle of one already open.",
+          "description": "Opens a full-screen window over the title-screen menu, or over a game screen (core.ui.screen.open), or returns the handle of one already open.",
           "since": "0.7.0",
           "params": [
             {
@@ -6097,12 +6129,12 @@
         {
           "name": "get",
           "method": false,
-          "description": "A deep copy of a theme's tokens (core.ui.theme.get); changing it changes nothing in core.\n\n```lua\nname:\n    | \"nightmare\"\n    | \"nucleus\"\n```",
+          "description": "A deep copy of a theme's tokens (core.ui.theme.get); changing it changes nothing in core.\n\n```lua\nname:\n    | \"nightmare\"\n    | \"polar-night\"\n```",
           "since": "0.41.0",
           "params": [
             {
               "name": "name",
-              "type": "\"nightmare\"|\"nucleus\"",
+              "type": "\"nightmare\"|\"polar-night\"",
               "optional": false,
               "description": "the theme"
             },
