@@ -491,22 +491,16 @@ test('look: a press on the look already shown changes nothing; a page without th
   assert.equal(T.initLookSwitch({ doc: new FakeDocument(), win: fakeWin(), storage: {} }), null);
 });
 
-test('look: auto-run applies the stored look before paint; the switch waits for the DOM', () => {
+test('look: auto-run while the second look is tabled: Terminal even with Panel stored, and the switch stays hidden', () => {
   const p = page();
   const listeners = [];
   p.doc.readyState = 'loading';
   p.doc.addEventListener = (type, fn) => listeners.push({ type, fn });
   const win = fakeWin();
   const local = fakeStorage({ 'nn-site-look': 'panel' });
-  const session = fakeStorage({ 'nn-site-degauss': '1' });
-  loadTerminal({ document: p.doc, localStorage: local, sessionStorage: session, matchMedia: win.matchMedia, setTimeout: win.setTimeout });
-  assert.equal(p.html.getAttribute('data-look'), 'panel', 'look on <html> at once');
-  assert.equal(p.html.getAttribute('data-crt'), 'off');
-  assert.equal(p.html.hasAttribute('data-fx'), false);
-  assert.equal(p.look.hasAttribute('hidden'), true, 'the switch waits for the DOM');
+  loadTerminal({ document: p.doc, localStorage: local, sessionStorage: fakeStorage(), matchMedia: win.matchMedia, setTimeout: win.setTimeout });
+  assert.equal(p.html.getAttribute('data-look'), 'terminal', 'Terminal on <html> at once');
   listeners[0].fn();
-  assert.equal(p.look.hasAttribute('hidden'), false);
-  assert.equal(p.crtButton.hasAttribute('hidden'), true);
-  assert.equal(p.rest.textContent, '', 'no typing in Panel');
-  assert.equal(win.timers.length, 0);
+  assert.equal(p.look.hasAttribute('hidden'), true, 'the LOOK switch stays hidden');
+  assert.equal(local.getItem('nn-site-look'), 'panel', 'the stored choice is left alone');
 });

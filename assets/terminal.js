@@ -11,6 +11,9 @@
   const THEMES = Object.freeze(['green', 'amber']);
   const LOOK_KEY = 'nn-site-look';
   const LOOKS = Object.freeze(['terminal', 'panel']);
+  // The second look is tabled (user 2026-12-19): the page runs Terminal only and keeps the LOOK switch hidden. The look
+  // code stays; set this to true to offer it again.
+  const LOOK_SWITCH_ON = false;
   const CRT_KEY = 'nn-site-crt';
   const BOOT_KEY = 'nn-site-booted';
   const FX_KEY = 'nn-site-degauss';
@@ -300,11 +303,14 @@
     try {
       const env = { doc, win: root, storage: storageOf(root) };
       initTheme(env);
-      initLook(env);
+      if (LOOK_SWITCH_ON) initLook(env);
+      else doc.documentElement.setAttribute('data-look', 'terminal');
       initCrt(env);
       initDegauss(env);
       const later = () => {
-        for (const job of [initLookSwitch, initToggle, initCrtToggle, initBoot, markTabClicks]) {
+        const jobs = [initToggle, initCrtToggle, initBoot, markTabClicks];
+        if (LOOK_SWITCH_ON) jobs.unshift(initLookSwitch);
+        for (const job of jobs) {
           try {
             job(env);
           } catch {
